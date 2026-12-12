@@ -164,13 +164,13 @@ function decodeMinterData(data) {
   slice.loadCoins();
   const admin = slice.loadAddressAny();
   const nextAdmin = slice.loadAddressAny();
-  slice.loadRef();
-  slice.loadRef();
+  const walletLibraryCellHash = slice.loadRef().hash().toString('hex');
+  const metadataUrl = slice.loadRef().beginParse().loadStringRefTail();
   const adminLocked = slice.loadBit();
   return {
     admin: admin ? admin.toString({ urlSafe: true, bounceable: true, testOnly: true }) : null,
     nextAdmin: nextAdmin ? nextAdmin.toString({ urlSafe: true, bounceable: true, testOnly: true }) : null,
-    adminLocked,
+    adminLocked, walletLibraryCellHash, metadataUrl,
   };
 }
 
@@ -184,7 +184,10 @@ const verifierSourcePath = path.join(root, 'vendor', 'zk-tele-auth', 'contracts'
 if (!fs.existsSync(verifierSourcePath)) throw new Error(`Pinned verifier source is missing: ${verifierSourcePath}`);
 const verifierSourceSha256 = crypto.createHash('sha256').update(fs.readFileSync(verifierSourcePath)).digest('hex');
 if (verifierSourceSha256 !== record.verifier.sourceSha256) throw new Error(`Pinned verifier source hash mismatch: expected ${record.verifier.sourceSha256}, got ${verifierSourceSha256}.`);
-if (!record.tonConnect || record.tonConnect.appUrl !== 'https://ef-code.github.io/priva-launch' || record.tonConnect.manifestUrl !== 'https://ef-code.github.io/priva-launch/tonconnect-manifest.json' || record.tonConnect.origin !== 'https://ef-code.github.io') {
+const legacy = record.sourceRevision === '0511c5e910f1a9bb66493fa73961c68f2ca310b2';
+const appUrl = legacy
+  ? 'https://ef-code.github.io/priva-launch' : 'https://priva-launch-testnet.vercel.app';
+if (record.tonConnect?.appUrl !== appUrl || record.tonConnect.manifestUrl !== appUrl + '/tonconnect-manifest.json' || record.tonConnect.origin !== new URL(appUrl).origin) {
   throw new Error('Deployment record TonConnect origin/manifest binding is invalid.');
 }
 const minterFriendly = testnetAddress(minter.address, 'settlementMinter.address');
@@ -196,6 +199,13 @@ const launchpadState = await accountState(launchpad, 'launchpad');
 const minterTx = verifyTransactions ? await deploymentTransaction(minterFriendly, minter) : null;
 const launchpadTx = verifyTransactions ? await deploymentTransaction(launchpadFriendly, launchpad) : null;
 const minterData = decodeMinterData(Cell.fromBoc(Buffer.from(minterState.result.data, 'base64'))[0]);
+if (minterData.walletLibraryCellHash !== minter.walletLibraryCellHash || minterData.metadataUrl !== record.metadata.url) {
+  throw new Error('Deployed wallet library or token metadata URI differs from the record.');
+}
+if (!legacy && record.metadata.url !== appUrl + '/testnet/v1/metadata.json') throw new Error('Unexpected minter URI.');
+if (verifyTransactions && !legacy) {
+  if ([minterTx, launchpadTx].some(tx => tx.aborted || tx.exitCode !== 0)) throw new Error('Deployment execution failed.');
+}
 const expectedFinalAdmin = record.adminHandoff?.finalAdminAddress;
 if (!expectedFinalAdmin) throw new Error('Deployment record is missing adminHandoff.finalAdminAddress.');
 if (expectedFinalAdmin !== launchpadFriendly) throw new Error('The recorded final admin is not the launchpad.');
@@ -215,6 +225,7 @@ console.log(JSON.stringify({
     accountTransactionHash: minter.accountTransactionHash,
     deploymentTransactionFound: verifyTransactions ? Boolean(minterTx) : null,
     deploymentExecution: minterTx,
+    metadataUrl: minterData.metadataUrl,
     admin: minterData.admin,
     nextAdmin: minterData.nextAdmin,
     adminLocked: minterData.adminLocked,

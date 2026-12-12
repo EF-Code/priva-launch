@@ -37,7 +37,15 @@ if (!sha256.test(manifest.initialDataCellHash || '')) throw new Error('initialDa
 if (!manifest.circuit || manifest.circuit.version !== 1 || !sha256.test(manifest.circuit.verificationKeySha256 || '')) throw new Error('Circuit must pin version 1 and its verification-key SHA-256.');
 const review = manifest.review;
 if (!review || typeof review !== 'object' || Array.isArray(review)) throw new Error('Missing review declaration.');
-if (review.mode === 'solo-owner-attested') {
+if (review.mode === 'testnet-deployment-only') {
+  // An operational record must never be treated as an owner or release attestation.
+  if (review.sourceRevision !== manifest.sourceRevision || review.scope !== 'read-only' ||
+      review.appDomain !== 'priva-launch-testnet.vercel.app' || !/^priva-testnet-fixed-v1-[0-9]{8}$/.test(review.launchId) ||
+      review.approvals !== undefined || review.owner !== undefined) throw new Error('Invalid deployment-only scope.');
+  const runtime = JSON.parse(fs.readFileSync(path.join(path.dirname(file), 'reviewed-manifest.json'), 'utf8'));
+  if (runtime.access !== 'read-only' || runtime.sourceRevision !== manifest.sourceRevision ||
+      runtime.jettonMinterAddress !== manifest.policy?.saleTerms?.jettonMinter) throw new Error('Expected matching read-only runtime.');
+} else if (review.mode === 'solo-owner-attested') {
   requireString('review.owner', review.owner);
   requireString('review.role', review.role);
   requireString('review.sourceRevision', review.sourceRevision);

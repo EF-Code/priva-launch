@@ -1,7 +1,7 @@
 {
   "network": "testnet",
   "status": "reviewed",
-  "sourceRevision": "0511c5e910f1a9bb66493fa73961c68f2ca310b2",
+  "sourceRevision": "84eb2f4930a277a8e77aed8fc683b4d64e13771d",
   "launchpadCodeSha256": "0b00311a28f6955de08cd67a75edeaf04f44db5f27a29a810ce63da69343d587",
   "verifier": {
     "mode": "inlined",
@@ -12,30 +12,27 @@
   "settlementMinterWalletCodeSha256": "8d28ea421b77e805fea52acf335296499f03aec8e9fd21ddb5f2564aa65c48de",
   "settlementMinterUpstreamRevision": "d55f228edb0eb477cb4845d67e0dacc6489c6b57",
   "settlementMinterCallbackOpcode": "0x50525646",
-  "initialDataCellHash": "edf0d417696eb274e362a589a077eeba9ef9d095d85821138d2824d640073a78",
   "circuit": {
     "version": 1,
     "verificationKeySha256": "bde50de738c19ff675d19d09e611aae50247e1658df798b520313acc076466ae"
   },
   "review": {
-    "mode": "solo-owner-attested",
-    "owner": "ef-code",
-    "role": "release-owner",
-    "sourceRevision": "0511c5e910f1a9bb66493fa73961c68f2ca310b2",
-    "decision": "approved-for-testnet-only",
-    "attestedAt": "2026-08-12T11:32:43Z",
-    "statement": "I reviewed this exact testnet initialization record and its pinned artifact hashes for testnet-only use."
+    "mode": "testnet-deployment-only",
+    "sourceRevision": "84eb2f4930a277a8e77aed8fc683b4d64e13771d",
+    "scope": "read-only",
+    "launchId": "priva-testnet-fixed-v1-20261212",
+    "appDomain": "priva-launch-testnet.vercel.app"
   },
   "policy": {
-    "appDomainHash": "35158561066375179817939987518076432195770699254656776662557974205216647850095",
-    "issuerKeyHash": "50636837536696456795595688125714772313830612817200961362892710087645058817405",
-    "launchIdHash": "46505882029547571939383076889677913189313818884419477552141134741432015811741",
+    "appDomainHash": "14847273423852202460264050649251486090606486504836921982727526603389872299127",
+    "issuerKeyHash": "20469580966742521440746140687004325773076662370459344052809405782615118138036",
+    "launchIdHash": "50174737833041438128813694735689183285491325691831721062961830254070817228192",
     "maxTokenAgeSec": "3600",
     "maxClockSkewSec": "300",
     "maxAuthorizationTtlSec": "300",
     "requirePremium": false,
     "saleTerms": {
-      "jettonMinter": "kQCXHjN-EPS1D9k9TF7VlmRhWShBEXeRVKbuMz32zy8rKSb1",
+      "jettonMinter": "kQAzFn0NZkqP01ZK22v5GJc2cjTuNm_Pr7x8d0Slg0jEc54h",
       "priceNanoTonPerSaleUnit": "85",
       "totalSaleUnits": "1000000000",
       "rawJettonPerSaleUnit": "1000000000",
@@ -44,5 +41,6 @@
       "mintMessageValueNanoTon": "200000000",
       "refundGasReserveNanoTon": "50000000"
     }
-  }
+  },
+  "initialDataCellHash": "ba2c468152807568933c04ea2b45d34780a9e0d6a57902d74f7866b99952bfa1"
 }

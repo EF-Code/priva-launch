@@ -1,16 +1,16 @@
 {
-  "version": "testnet-v1-read-only",
+  "version": "testnet-20261212-read-only",
   "network": "testnet",
   "status": "reviewed",
   "access": "read-only",
-  "sourceRevision": "0511c5e910f1a9bb66493fa73961c68f2ca310b2",
-  "launchpadAddress": "kQBjcIMOEWAKW11x17u7RpiLuJLJft7x5L4-A6I4pEdGa7zq",
+  "sourceRevision": "84eb2f4930a277a8e77aed8fc683b4d64e13771d",
+  "launchpadAddress": "kQCO_QEH00h3LR_alY30xPW5CUidHAnJIlJYsKkS2CAoZbHz",
   "verifier": {
     "mode": "inlined",
     "sourceSha256": "a0e8b8a000e54c3e85f11726545d07f736c2cb2ae59571ca952d95eea50b2a20",
     "launchpadCodeHash": "0b00311a28f6955de08cd67a75edeaf04f44db5f27a29a810ce63da69343d587"
   },
-  "jettonMinterAddress": "kQCXHjN-EPS1D9k9TF7VlmRhWShBEXeRVKbuMz32zy8rKSb1",
+  "jettonMinterAddress": "kQAzFn0NZkqP01ZK22v5GJc2cjTuNm_Pr7x8d0Slg0jEc54h",
   "gatewayUrl": "https://priva-launch-testnet.vercel.app/gateway",
   "indexerUrl": "https://priva-launch-testnet.vercel.app/indexer",
   "tonConnectManifestUrl": "https://priva-launch-testnet.vercel.app/tonconnect-manifest.json",

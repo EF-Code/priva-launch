@@ -6,29 +6,36 @@ Telegram bot token, or gateway issuer secret.
 
 ## Current hosted profile
 
-The [public app](https://priva-launch-testnet.vercel.app/) uses
-`reviewed-manifest.json` with `access` set to `read-only`. The canonical
-payload binds this manifest to the original reviewed initialization and
-contract source revision. It carries no new owner attestation. A purchase
-release requires a new review and payload.
+The [public app](https://priva-launch-testnet.vercel.app/) uses the
+2026-12-12 testnet deployment. Both contract activation transactions exited
+with code 0. The minter accepted the launchpad as its permanent administrator.
+The wallet funded deployment and handoff with 1.7 testnet TON before fees.
 
-- `/indexer/v1/launches` reads TON Center. Successful inventory reads may
-  be reused for three seconds per instance. Purchase status is never cached.
-- `/gateway/healthz` reports liveness and whether a matching issuer is configured.
-  `/gateway/readyz` and proof requests return HTTP 503 while unconfigured.
-  The service checks the reviewed Poseidon issuer commitment and circuit hashes.
-  Only the original `PRIVA_ISSUER_SECRET` and the authorized bot's derived
-  `TELEGRAM_WEB_APP_KEY_HEX` belong in the Vercel project's encrypted settings.
-  The original GNOME Secret Service lookup uses service `priva-launch` and
-  item `issuer-secret`. A different issuer requires a different contract.
-- The contract's application namespace remains `ef-code.github.io`. CORS and
-  TonConnect use the current HTTPS origin. The old GitHub Pages metadata URL
-  in the minter redirected to a 404 during verification. The hosted metadata
-  mirror uses the current origin for the token image. This does not update
-  on-chain metadata or fix wallets following the old URL.
-- The original metadata digest in `observed-deployments.json` describes
-  `docs/testnet/v1/metadata.json`. The hosted mirror has SHA-256
-  `20d07810aabccccd685b52f2869f5c9c4242db721a6febca0ae03e953ac4aff1`.
+- [Launchpad](https://testnet.tonviewer.com/kQCO_QEH00h3LR_alY30xPW5CUidHAnJIlJYsKkS2CAoZbHz)
+- [Settlement minter](https://testnet.tonviewer.com/kQAzFn0NZkqP01ZK22v5GJc2cjTuNm_Pr7x8d0Slg0jEc54h)
+- [Deployment and handoff evidence](observed-deployments.json)
+- [Original deployment records](archive/20260812/observed-deployments.json)
+
+Acton signed the four messages with the dedicated V5R1 testnet wallet.
+The operator submitted them through TON Center after simulating the complete
+sequence and checking the testnet global ID, wallet sequence, contract code,
+and data hashes. Each step was confirmed before the next submission.
+
+The new issuer, app domain and launch ID have separate commitments. The
+gateway checks the issuer against the deployed policy at startup. Production
+secrets in the Priva Vercel project are `PRIVA_ISSUER_SECRET` and the bot's
+derived `TELEGRAM_WEB_APP_KEY_HEX`. Never rotate the issuer in place.
+The minter points to the public metadata on the same Vercel origin as
+TonConnect. The hosted build checks both files against the deployment record.
+
+The current manifest enables read-only discovery in the UI. A deployment-only
+record documents technical checks and cannot authorize a signed release.
+There is no new owner attestation or mainnet approval.
+
+- `/indexer/v1/launches` reads TON Center. Each instance may reuse successful
+  inventory reads for three seconds. Purchase status is never cached.
+- `/gateway/healthz` reports the configured launch. `/gateway/readyz` returns
+  HTTP 503 unless the gateway has loaded its credentials and validated its pins.
 
 ## Required deployment inputs
 
@@ -80,9 +87,9 @@ final `admin`, `next_admin`, and lock fields. Run
 deployment by its recorded logical time and hash from archival history. The
 checker hashes the returned transaction cell and checks the account and its
 transition to active status, and verifies the StateInit code and data hashes.
-Inspect `deploymentExecution` separately. The recorded minter became active
-with an empty deployment body and an aborted VM execution (exit 9, cell
-underflow). Its current admin and lock state are checked independently.
+Inspect `deploymentExecution` separately. Only the archived August minter became active
+with an empty deployment body and an aborted VM execution (exit 9).
+The new deployment uses the top-up opcode and a 64-bit query ID.
 An inclusion check alone cannot establish that a sale has succeeded. Set
 `PRIVA_TESTNET_CHAIN_API` only to a trusted TON Center-compatible read-only API
 root if the default public endpoint is unavailable.
@@ -102,8 +109,7 @@ It requires public HTTPS, rejects loopback/private hosts, checks the manifest
 and PNG/ICO icon, validates token metadata, and requires both service health
 endpoints to return JSON `200` responses.
 
-The main application remains read-only unless the reviewed manifest is supplied
-to the build. Once the real manifest exists, run:
+To reproduce the read-only Pages build, run the following command.
 
 ```bash
 npm run build:testnet
@@ -182,7 +188,7 @@ minter:
 npm run compile:settlement-minter
 npm run create:testnet-minter-init -- \
   <CONNECTED_TESTNET_ADMIN_ADDRESS> \
-  https://ef-code.github.io/priva-launch/testnet/v1/metadata.json
+  https://priva-launch-testnet.vercel.app/testnet/v1/metadata.json
 ```
 
 The JSON contains the StateInit-derived testnet address, code/data hashes, and

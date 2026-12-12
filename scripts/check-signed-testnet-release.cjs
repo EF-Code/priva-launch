@@ -167,6 +167,9 @@ for (const [label, manifest] of [['Initialization manifest', initManifest], ['Ru
 }
 assertNoPlaceholders('Initialization manifest', initPath);
 assertNoPlaceholders('Runtime manifest', runtimePath);
+if (initManifest.review?.mode === 'testnet-deployment-only') {
+  fail('Deployment-only initialization cannot authorize a signed release.');
+}
 
 if (envelope.approvalMode === 'solo-owner-attested') {
   if (envelope.approvals !== undefined) {

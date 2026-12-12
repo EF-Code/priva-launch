@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "network": "testnet",
+  "status": "observed-testnet",
+  "sourceRevision": "0511c5e910f1a9bb66493fa73961c68f2ca310b2",
+  "observedAt": "2026-08-12T11:28:43Z",
+  "metadata": {
+    "url": "https://ef-code.github.io/priva-launch/testnet/v1/metadata.json",
+    "sha256": "e0c4409d35ba05df5d9b6845a6ad02cc7bf851ca659fa2367834d5739ed9c381"
+  },
+  "verifier": {
+    "mode": "inlined",
+    "sourceSha256": "a0e8b8a000e54c3e85f11726545d07f736c2cb2ae59571ca952d95eea50b2a20",
+    "launchpadCodeHash": "0b00311a28f6955de08cd67a75edeaf04f44db5f27a29a810ce63da69343d587",
+    "note": "The launchpad imports and executes the pure verifier core synchronously; no separate verifier address exists."
+  },
+  "tonConnect": {
+    "appUrl": "https://ef-code.github.io/priva-launch",
+    "manifestUrl": "https://ef-code.github.io/priva-launch/tonconnect-manifest.json",
+    "origin": "https://ef-code.github.io",
+    "manifestSha256": "4c6e06c592da86927968adeb9ea73625e890f3fbd9a33b20756826038baa57bc"
+  },
+  "settlementMinter": {
+    "address": "kQCXHjN-EPS1D9k9TF7VlmRhWShBEXeRVKbuMz32zy8rKSb1",
+    "rawAddress": "0:971e337e10f4b50fd93d4c5ed596646159284111779154a6ee333df6cf2f2b29",
+    "initialAdminAddress": "kQDPUr6rb5cCqZFv0iHNCX5dJX3_De_zJrKO7Xlr17QWGHuK",
+    "deploymentValueNanoTon": "300000000",
+    "broadcastTransactionHash": "6985c055f97f7736b0c9717412b6cb76b1cf564feb875ed76963fbcc250ed1b4",
+    "accountTransactionHash": "e71b21437c1869670f1ece29486d1139125e803e3218958c418a3740ab094769",
+    "accountTransactionLt": "89367303000003",
+    "codeCellHash": "12735d631a291d42da0ea5895cf274f66af22d0c22f0229751296b3c818b5f5d",
+    "initialDataCellHash": "36a695a59dedd374eee13f19c57fbd1895067a81bb2ce5fd02e1803ba8cef350",
+    "dataCellHash": "2b6826a0eb35105232d60a46edf89399ec46752fa5d0d7aae065781384bbf4c9",
+    "walletLibraryCellHash": "8d28ea421b77e805fea52acf335296499f03aec8e9fd21ddb5f2564aa65c48de",
+    "state": "active",
+    "explorerUrl": "https://testnet.tonscan.org/tx/6985c055f97f7736b0c9717412b6cb76b1cf564feb875ed76963fbcc250ed1b4"
+  },
+  "launchpad": {
+    "address": "kQBjcIMOEWAKW11x17u7RpiLuJLJft7x5L4-A6I4pEdGa7zq",
+    "rawAddress": "0:6370830e11600a5b5d71d7bbbb46988bb892c97edef1e4be3e03a238a447466b",
+    "deploymentValueNanoTon": "1000000000",
+    "broadcastTransactionHash": "5aa8ed02a640a1abc9d4813fb155d88718d0a805f7fa4376eefc3b42da7fff28",
+    "accountTransactionHash": "138b8f54957d7d3846898e766b94b9403149e1e218c9b9e2536d4428f738fa9e",
+    "accountTransactionLt": "89368324000003",
+    "codeCellHash": "0b00311a28f6955de08cd67a75edeaf04f44db5f27a29a810ce63da69343d587",
+    "dataCellHash": "edf0d417696eb274e362a589a077eeba9ef9d095d85821138d2824d640073a78",
+    "initialDataCellHash": "edf0d417696eb274e362a589a077eeba9ef9d095d85821138d2824d640073a78",
+    "policyCellHash": "894ea5e877e2b92c680e5812b816c723b9f18cf3849ef8184e87bcc087b08f7b",
+    "saleTermsCellHash": "4df73e45e27379bf0706d3abb3492576ca2c4df2058fdc1a23b4963aeb4b798b",
+    "settlementTermsCellHash": "91e2b4683d516d110fd836841db739922c600ff6879ce093dde634c871f0da0e",
+    "state": "active",
+    "explorerUrl": "https://testnet.tonscan.org/tx/5aa8ed02a640a1abc9d4813fb155d88718d0a805f7fa4376eefc3b42da7fff28"
+  },
+  "adminHandoff": {
+    "changeAdminTransactionHash": "2baeaf7d7ea7f03cc061474ef80dca9ef44cf589d9c79eb84844aea1307be118",
+    "claimTransactionHash": "613eec72caa7891de2b7f7aba7b21b4397b210a22cf1a3e25ee033a79e61459a",
+    "initialAdminAddress": "kQDPUr6rb5cCqZFv0iHNCX5dJX3_De_zJrKO7Xlr17QWGHuK",
+    "finalAdminAddress": "kQBjcIMOEWAKW11x17u7RpiLuJLJft7x5L4-A6I4pEdGa7zq",
+    "nextAdminAddress": null,
+    "adminLocked": true,
+    "verifiedAt": "2026-08-12T11:41:36Z",
+    "postHandoffAccountTransactionHash": "56ac4b6f98daa9a7cad135d4623c823a38e42425ced48f4de05c57a1bf205133",
+    "postHandoffAccountTransactionLt": "89369071000005",
+    "explorerUrls": [
+      "https://testnet.tonscan.org/tx/2baeaf7d7ea7f03cc061474ef80dca9ef44cf589d9c79eb84844aea1307be118",
+      "https://testnet.tonscan.org/tx/613eec72caa7891de2b7f7aba7b21b4397b210a22cf1a3e25ee033a79e61459a"
+    ]
+  },
+  "verification": {
+    "provider": "https://testnet.toncenter.com/api/v2/getAddressInformation",
+    "checked": [
+      "0:971e337e10f4b50fd93d4c5ed596646159284111779154a6ee333df6cf2f2b29",
+      "0:6370830e11600a5b5d71d7bbbb46988bb892c97edef1e4be3e03a238a447466b"
+    ],
+    "note": "Read-only account-state verification; this record is not the runtime manifest and does not authorize mainnet."
+  }
+}
