@@ -113,9 +113,21 @@ function asDecimal(value) {
   return null;
 }
 
+// Only read-only TON Center calls use retries. The same abort signal covers
+// both attempts, so a stalled provider cannot extend the client deadline.
+async function chainRead(url, options) {
+  const response = await fetch(url, options);
+  if (response.status !== 429) return response;
+  const seconds = Number(response.headers.get('retry-after') || 1);
+  if (!Number.isFinite(seconds) || seconds > 3 || seconds < 0) return response;
+  await response.body?.cancel();
+  await new Promise(resolve => setTimeout(resolve, Math.max(1100, seconds * 1000)));
+  return fetch(url, options);
+}
+
 async function readLaunchpadAccounting(config) {
   if (!config.chainApi) return null;
-  const response = await fetch(`${config.chainApi}/runGetMethod`, {
+  const response = await chainRead(`${config.chainApi}/runGetMethod`, {
     method: 'POST',
     headers: { ...chainApiHeaders(config), 'Content-Type': 'application/json' },
     body: JSON.stringify({ address: config.launchpadRaw, method: 'getPrivaTestnetAccounting', stack: [] }),
@@ -138,7 +150,7 @@ function chainApiHeaders(config) {
 
 async function readBuyParticipants(config) {
   const query = new URLSearchParams({ destination: config.launchpadRaw, opcode: '0x50525642', direction: 'in', limit: '1000', sort: 'asc' });
-  const response = await fetch(`${config.chainApi}/messages?${query}`, { headers: chainApiHeaders(config), signal: AbortSignal.timeout(8000) });
+  const response = await chainRead(`${config.chainApi}/messages?${query}`, { headers: chainApiHeaders(config), signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw Object.assign(new Error(`chain API returned ${response.status}`), { statusCode: 502 });
   const body = await response.json();
   if (!Array.isArray(body?.messages)) throw Object.assign(new Error('chain API returned an invalid message list'), { statusCode: 502 });
@@ -176,7 +188,7 @@ async function buildDirectLaunch(config) {
 }
 
 async function readQueryState(config, queryId) {
-  const response = await fetch(`${config.chainApi}/runGetMethod`, {
+  const response = await chainRead(`${config.chainApi}/runGetMethod`, {
     method: 'POST',
     headers: { ...chainApiHeaders(config), 'Content-Type': 'application/json' },
     body: JSON.stringify({ address: config.launchpadRaw, method: 'getPrivaTestnetQueryState', stack: [{ type: 'num', value: queryId }] }),
@@ -223,6 +235,23 @@ async function upstreamJson(config, pathname) {
 }
 
 export function createLocalIndexerServer(config) {
+  // Coalesce overlapping reads and briefly reuse successful public inventory.
+  // Never cache a failed request or a purchase status.
+  let inventory;
+  let expires = 0;
+  function currentLaunch() {
+    if (!inventory || Date.now() >= expires) {
+      expires = Infinity;
+      inventory = buildDirectLaunch(config).then(value => {
+        expires = Date.now() + 3000;
+        return value;
+      }, error => {
+        inventory = undefined;
+        throw error;
+      });
+    }
+    return inventory;
+  }
   return http.createServer(async (request, response) => {
     if (!setCors(request, response, config.corsOrigin)) {
       jsonResponse(response, 403, { error: 'origin not allowed' });
@@ -244,7 +273,7 @@ export function createLocalIndexerServer(config) {
     try {
       if (request.url === '/v1/launches') {
         if (config.direct) {
-          jsonResponse(response, 200, { launches: [await buildDirectLaunch(config)] });
+          jsonResponse(response, 200, { launches: [await currentLaunch()] });
           return;
         }
         const body = await upstreamJson(config, '/v1/launches');

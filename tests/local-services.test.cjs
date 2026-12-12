@@ -170,6 +170,8 @@ async function listen(server, port) {
 }
 
 async function runDirectIndexerTest() {
+  let accountingReads = 0;
+  let statusReads = 0;
   const chain = http.createServer((request, response) => {
     response.setHeader('Content-Type', 'application/json');
     if (request.url?.startsWith('/messages?')) {
@@ -182,10 +184,16 @@ async function runDirectIndexerTest() {
       request.on('end', () => {
         const requestBody = JSON.parse(body);
         if (requestBody.method === 'getPrivaTestnetAccounting') {
+          accountingReads++;
           response.end(JSON.stringify({ stack: [{ value: '0x2' }, { value: '0x1' }, { value: '0x12a05f200' }, { value: '0x0' }] }));
           return;
         }
         if (requestBody.method === 'getPrivaTestnetQueryState') {
+          if (++statusReads === 1) {
+            response.writeHead(429, { 'Retry-After': '1' });
+            response.end('{}');
+            return;
+          }
           response.end(JSON.stringify({ stack: [{ value: '0x2' }] }));
           return;
         }
@@ -232,8 +240,12 @@ async function runDirectIndexerTest() {
     assert.equal(body.launches[0].participants, 1);
     assert.equal(body.launches[0].remainingSaleUnits, '999999997');
 
+    const repeated = await fetch('http://127.0.0.1:18791/v1/launches');
+    assert.deepEqual(await repeated.json(), body);
+    assert.equal(accountingReads, 1);
     const purchase = await fetch('http://127.0.0.1:18791/v1/purchases/7');
     assert.deepEqual(await purchase.json(), { queryId: '7', state: '2' });
+    assert.equal(statusReads, 2);
   } finally {
     await new Promise((resolve) => indexer.close(resolve));
     await new Promise((resolve) => chain.close(resolve));
