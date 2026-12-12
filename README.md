@@ -46,10 +46,15 @@ scripts/         Compilation, deployment, and release validation tools
 
 ## Local development
 
-Requirements: Node.js 18+, npm, and Acton for contract compilation/tests.
+Use Node.js 20 or newer, npm, and [Acton 1.0.0](https://github.com/ton-blockchain/acton/releases/tag/v1.0.0).
+The testnet initialization fixture pins the launchpad code hash produced by
+this compiler. Acton 1.2.1 produces different bytecode from the same source.
+Check `acton --version` before building. Keep the recorded hashes intact.
 
 ```bash
-npm install
+git submodule update --init --recursive
+npm ci
+npm ci --prefix vendor/zk-tele-auth
 npm run dev
 ```
 
@@ -61,6 +66,7 @@ npm run build
 npm run test:local-services
 npm run test:contracts
 npm run test:real-verifier
+npm run test:real-lifecycle
 ```
 
 The gateway and indexer default to loopback-only operation. Provide policy
