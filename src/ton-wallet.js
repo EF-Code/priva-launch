@@ -1,5 +1,6 @@
 import { deploymentConfig, requireTestnetDeployment } from './deployment-config.js';
-import { buildTestnetBuyTransaction } from './ton-transaction.js';
+import { Address } from '@ton/core';
+import { buildTestnetBuyTransaction, decodeTestnetBuyPayload, PRIVA_TESTNET_NETWORK } from './ton-transaction.js';
 
 /**
  * Wallet boundary for Priva.
@@ -42,7 +43,7 @@ export class TonWalletManager {
     if (!this.connector) throw new Error('TonConnect is unavailable until a reviewed testnet connector is configured.');
     await this.connector.openModal();
     this.applyWallet(this.connector.wallet);
-    if (!this.walletAddress) throw new Error('Wallet connection was not established.');
+    if (!this.walletAddress) throw new Error('Select a TON testnet wallet to continue.');
     return { address: this.walletAddress, walletName: this.walletName };
   }
 
@@ -67,8 +68,17 @@ export class TonWalletManager {
     if (message.address !== this.deployment.launchpadAddress) {
       throw new Error('Transaction destination does not match the reviewed launchpad.');
     }
+    if (!Number.isSafeInteger(transaction.validUntil) || transaction.validUntil <= Math.floor(Date.now() / 1000)) {
+      throw new Error('Purchase authorization expired. Request a new proof.');
+    }
+    const address = this.walletAddress;
+    const sender = Address.parse(address);
+    const body = decodeTestnetBuyPayload(message.payload);
+    if (transaction.from !== sender.toRawString() || !sender.equals(Address.parse(body.recipient))) {
+      throw new Error('Wallet changed. Request a new proof for this wallet.');
+    }
     const result = await this.connector.sendTransaction(transaction);
-    return Object.freeze({ result, status: 'submitted', address: this.walletAddress });
+    return Object.freeze({ result, status: 'submitted', address });
   }
 
   subscribe(listener) {
@@ -77,8 +87,8 @@ export class TonWalletManager {
   }
 
   applyWallet(wallet) {
-    this.isConnected = Boolean(wallet?.account?.address);
-    this.walletAddress = wallet?.account?.address || null;
+    this.isConnected = Boolean(wallet?.account?.address) && String(wallet.account.chain) === PRIVA_TESTNET_NETWORK;
+    this.walletAddress = this.isConnected ? wallet.account.address : null;
     this.walletName = wallet?.device?.appName || wallet?.name || null;
     this.notifyListeners();
   }

@@ -53,7 +53,7 @@ export function buildTestnetBuyTransaction({
   validUntil = Math.floor(Date.now() / 1000) + 300,
 }) {
   const manifest = requireTestnetDeployment(deployment);
-  const launchpad = requireCanonicalAddress('deployment.launchpadAddress', manifest.launchpadAddress);
+  requireCanonicalAddress('deployment.launchpadAddress', manifest.launchpadAddress);
   const recipientAddress = requireCanonicalAddress('recipient', recipient);
   const normalizedQueryId = asBigInt('queryId', queryId);
   const normalizedMaxValue = asBigInt('maxValue', maxValue);
@@ -83,9 +83,11 @@ export function buildTestnetBuyTransaction({
 
   return Object.freeze({
     network: PRIVA_TESTNET_NETWORK,
+    from: recipientAddress.toRawString(),
     validUntil: Number(normalizedValidUntil),
     messages: Object.freeze([{
-      address: launchpad.toString(),
+      // Keep the reviewed testnet and bounce flags. toString() defaults to mainnet.
+      address: manifest.launchpadAddress,
       amount: normalizedValue.toString(),
       payload: body.toBoc({ idx: false }).toString('base64'),
     }]),

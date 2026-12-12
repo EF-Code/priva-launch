@@ -9,6 +9,12 @@
  */
 
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
+import { once } from 'node:events';
+import { createConfiguredGateway } from '../services/local-gateway.mjs';
+import { PrivaGatewayClient } from '../src/gateway-client.js';
+import { TonWalletManager } from '../src/ton-wallet.js';
+import { prepareTestnetPurchase } from '../src/purchase-flow.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -336,6 +342,89 @@ async function setup({ claimAdmin, withWalletLibrary = true }) {
   return { blockchain, deployer, buyer, minter, launchpad, artifacts };
 }
 
+async function runBrowserGatewayLifecycle() {
+  const { blockchain, launchpad, minter, buyer } = await setup({ claimAdmin: true });
+  const launchpadAddress = launchpad.address.toString({ testOnly: true });
+  const deployment = { mode: 'testnet', launchpadAddress, gatewayUrl: 'https://gateway.example.test' };
+  const origin = 'https://testnet.priva.example';
+  const key = createHmac('sha256', 'WebAppData').update('synthetic-bot-token').digest();
+  const env = {
+    PRIVA_GATEWAY_MODE: 'local', TELEGRAM_WEB_APP_KEY_HEX: key.toString('hex'),
+    PRIVA_APP_DOMAIN: DOMAIN, PRIVA_APP_DOMAIN_HASH: await NullifierDeriver.hashAppDomain(DOMAIN),
+    PRIVA_ISSUER_SECRET: ISSUER_SECRET, PRIVA_ISSUER_KEY_HASH: await NullifierDeriver.deriveIssuerKeyHash(ISSUER_SECRET),
+    PRIVA_LAUNCH_ID: 'gateway-sale', PRIVA_LAUNCH_ID_HASH: LAUNCH_ID_HASH,
+    PRIVA_LAUNCHPAD_ADDRESS: launchpadAddress, PRIVA_CORS_ORIGIN: origin, PRIVA_REQUIRE_PREMIUM: 'true',
+  };
+  const service = await createConfiguredGateway(env);
+  service.server.listen(0, service.host);
+  await once(service.server, 'listening');
+  try {
+    const gatewayClient = new PrivaGatewayClient({
+      endpoint: deployment.gatewayUrl,
+      fetchImpl: async (url, options) => {
+        assert.equal(url, deployment.gatewayUrl + '/v1/purchase-authorizations');
+        const response = await fetch('http://127.0.0.1:' + service.server.address().port + new URL(url).pathname, {
+          ...options, headers: { ...options.headers, Origin: origin },
+        });
+        assert.equal(response.headers.get('cache-control'), 'no-store');
+        return response;
+      },
+    });
+    const params = new URLSearchParams({
+      auth_date: String(blockchain.now), user: JSON.stringify({ id: 54321, is_premium: true }),
+    });
+    const check = [...params].map(([name, value]) => name + '=' + value).join('\n');
+    params.set('hash', createHmac('sha256', key).update(check).digest('hex'));
+    const input = {
+      deployment, gatewayClient, saleUnits: 1, recipientAddress: buyer.address.toString({ testOnly: true }),
+      initData: params.toString(), clientNonce: '01'.repeat(32),
+      launch: {
+        id: env.PRIVA_LAUNCH_ID, launchpadAddress, remainingSaleUnits: '100',
+        priceNanoTonPerSaleUnit: String(PRICE), refundGasReserveNanoTon: String(REFUND_GAS_RESERVE),
+        mintMessageValueNanoTon: String(MINT_MESSAGE_VALUE),
+      },
+    };
+    await assert.rejects(prepareTestnetPurchase({ ...input, initData: input.initData + '&extra=1' }), /401/);
+    await assert.rejects(prepareTestnetPurchase({ ...input, launch: { ...input.launch, id: 'other' } }), /400/);
+    const { transaction, queryId, authorization } = await prepareTestnetPurchase(input);
+    assert.deepEqual(Object.keys(authorization).sort(), ['circuitVersion', 'expiryEpoch', 'launchId', 'proof', 'publicInputs', 'recipientAddress']);
+    assert.equal(transaction.network, '-3');
+    assert.equal(transaction.messages.length, 1);
+    const sent = [];
+    const wallet = new TonWalletManager({ deployment, connector: {
+      wallet: { account: { address: buyer.address.toRawString(), chain: '-3' } },
+      openModal: async () => {},
+      sendTransaction: async request => sent.push(request),
+    } });
+    assert.equal(sent.length, 0);
+    await wallet.sendTransaction(transaction);
+    assert.equal(sent.length, 1);
+    const [message] = sent[0].messages;
+    assert.equal(message.address, launchpadAddress);
+    assert.equal(BigInt(message.amount), PRICE + REFUND_GAS_RESERVE);
+    // Submit exactly the serialized browser body with its original value.
+    const submit = () => launchpad.sendBody(buyer.getSender(), cellFromBase64(message.payload), BigInt(message.amount));
+    // The HTTP prover uses wall time while sandbox time is frozen during setup.
+    blockchain.now = Math.floor(Date.now() / 1000);
+    const initial = await submit();
+    const launchTx = trace => trace.transactions.find(tx => tx.address === accountId(launchpad.address));
+    assert.equal(launchTx(initial)?.description.computePhase.exitCode, 0);
+    assert.equal(await launchpad.getQueryUsed(queryId), true);
+    const settled = await launchpad.getAccounting();
+    assert.equal(settled.acceptedNanoTon, PRICE);
+    assert.equal(settled.pendingSaleUnits, 0n);
+    assert.equal((await minter.getJettonData()).totalSupply, RAW_JETTON_PER_UNIT);
+    const replay = await submit();
+    assert.equal(launchTx(replay)?.description.aborted, true);
+    assert.equal(launchTx(replay)?.description.computePhase.exitCode, 921);
+    assert.deepEqual(await launchpad.getAccounting(), settled);
+    assert.equal((await minter.getJettonData()).totalSupply, RAW_JETTON_PER_UNIT);
+    console.log('✓ signed Telegram data -> HTTP prover -> browser purchase -> jetton settlement, replay rejected');
+  } finally {
+    await service.shutdown();
+  }
+}
+
 async function runSuccessLifecycle() {
   const scenario = await setup({ claimAdmin: true });
   const { blockchain, buyer, minter, launchpad } = scenario;
@@ -504,6 +593,7 @@ async function runPolicyAndCallbackGuards() {
 }
 
 async function main() {
+  await runBrowserGatewayLifecycle();
   const success = await runSuccessLifecycle();
   await runCrossWalletCap();
   await runDirectBounceLifecycle();
