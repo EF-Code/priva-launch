@@ -20,6 +20,12 @@ class LaunchpadUI {
     this.toast = document.querySelector('#toast');
     this.bind();
     this.bindPurchaseDialog();
+    if (deploymentConfig.access === 'read-only') {
+      document.querySelector('#connectWalletBtn').disabled = true;
+      document.querySelector('#environmentMessage').textContent = 'Read-only access. Wallets and purchases are paused while the issuer is offline.';
+      document.querySelector('#dialogTitle').textContent = 'Testnet purchases are paused';
+      document.querySelector('#dialogText').textContent = 'You can view the launch on TON testnet. The gateway needs the original issuer key before it can authorize purchases.';
+    }
     this.render();
     void this.loadLaunches();
   }
@@ -50,7 +56,7 @@ class LaunchpadUI {
   }
 
   async connectWallet() {
-    if (deploymentConfig.mode !== 'testnet') {
+    if (deploymentConfig.mode !== 'testnet' || deploymentConfig.access === 'read-only') {
       this.openReadiness('Wallet connection is locked');
       return;
     }
@@ -84,7 +90,7 @@ class LaunchpadUI {
   }
 
   openPurchase(launch) {
-    if (deploymentConfig.mode !== 'testnet') {
+    if (deploymentConfig.mode !== 'testnet' || deploymentConfig.access === 'read-only') {
       this.notify('Wallet actions are unavailable until a reviewed testnet manifest is loaded.');
       return;
     }
@@ -223,6 +229,11 @@ class LaunchpadUI {
     const state = document.createElement('span'); state.className = `state ${launch.state}`; state.textContent = launch.state === 'closing' ? 'Closing soon' : 'Active'; top.append(mark, identity, state);
     const stats = document.createElement('div'); stats.className = 'launch-stats'; stats.innerHTML = `<span><b>${launch.raised.toFixed(1)} TON</b> raised</span><span><b>${launch.participants}</b> participants</span><span><b>${formatSaleUnits(launch.remainingSaleUnits)}</b> units left</span>`;
     const foot = document.createElement('div'); foot.className = 'launch-foot'; const label = document.createElement('span'); label.textContent = 'Fixed-price testnet sale'; const action = document.createElement('button'); action.className = 'button button-card'; action.type = 'button'; action.textContent = 'Review purchase'; action.addEventListener('click', () => this.openPurchase(launch)); foot.append(label, action);
+    if (deploymentConfig.access === 'read-only') {
+      state.textContent = 'Read-only';
+      action.textContent = 'Purchases paused';
+      action.disabled = true;
+    }
     card.append(top, stats, foot); return card;
   }
 }

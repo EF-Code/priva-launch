@@ -13,7 +13,7 @@
   <body>
     <div class="environment-banner" role="status">
       <span class="signal"></span><strong>TESTNET ENVIRONMENT</strong>
-      <span>Wallet actions stay disabled until a reviewed testnet deployment manifest is loaded.</span>
+      <span id="environmentMessage">Wallet actions stay disabled until a reviewed testnet deployment manifest is loaded.</span>
       <a href="docs/RELEASE_READINESS.md">Release controls</a>
     </div>
     <header class="shell-header">
@@ -40,7 +40,7 @@
       </section>
 
       <section class="shell launches" id="launches">
-        <div class="section-heading"><div><div class="eyebrow">AVAILABLE LAUNCHES</div><h2>Testnet launches</h2></div><p>Launch data comes from the reviewed indexer. Until it is configured, this section remains empty and read-only.</p></div>
+        <div class="section-heading"><div><div class="eyebrow">AVAILABLE LAUNCHES</div><h2>Testnet launches</h2></div><p>The indexer reads sale inventory and funds raised from TON testnet.</p></div>
         <div class="toolbar"><label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Search name or ticker" autocomplete="off" /></label><div class="filters" role="group" aria-label="Launch filter"><button data-filter="all" class="selected">All</button><button data-filter="active">Active</button><button data-filter="closing">Closing soon</button></div></div>
         <div class="launch-grid" id="launchGrid" aria-live="polite"></div>
       </section>

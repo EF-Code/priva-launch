@@ -1,0 +1,17 @@
+{
+  "framework": "vite",
+  "installCommand": "npm ci && bash scripts/install-hosted-runtime.sh",
+  "buildCommand": "node scripts/build-hosted.mjs",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/gateway.mjs": {
+      "maxDuration": 60,
+      "includeFiles": "vendor/zk-tele-runtime/{dist/**,artifacts/manifest.json,artifacts/priva_purchase_auth/**}"
+    },
+    "api/indexer.mjs": { "maxDuration": 30 }
+  },
+  "rewrites": [
+    { "source": "/gateway/:route*", "destination": "/api/gateway?route=:route*" },
+    { "source": "/indexer/:route*", "destination": "/api/indexer?route=:route*" }
+  ]
+}

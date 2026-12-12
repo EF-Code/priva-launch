@@ -14,7 +14,7 @@
     "indexer:local": "node services/local-indexer.mjs",
     "indexer:render": "node services/local-indexer.mjs",
     "derive:testnet-commitments": "node scripts/derive-testnet-commitments.mjs",
-    "test": "npm run compile:test-contracts && node scripts/run-tests.cjs && node tests/purchase-ui.test.mjs",
+    "test": "npm run compile:test-contracts && node scripts/run-tests.cjs && node tests/purchase-ui.test.mjs && node tests/hosted-testnet.test.mjs",
     "compile:test-contracts": "acton build priva_testnet_launchpad && npm run compile:settlement-minter",
     "test:local-services": "node tests/local-services.test.cjs",
     "test:real-lifecycle": "npm run compile:test-contracts && ZK_TELE_AUTH_ARTIFACTS_DIR=vendor/zk-tele-auth/artifacts node tests/priva-purchase-lifecycle.test.mjs",

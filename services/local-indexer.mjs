@@ -28,24 +28,24 @@ function parseAddress(value) {
   }
 }
 
-function loadConfig() {
-  const mode = process.env.PRIVA_INDEXER_MODE?.trim();
+export function loadConfig(env = process.env) {
+  const mode = env.PRIVA_INDEXER_MODE?.trim();
   if (!['local', 'render'].includes(mode)) throw new Error('Set PRIVA_INDEXER_MODE=local or render.');
   const publicMode = mode === 'render';
-  const host = process.env.PRIVA_INDEXER_HOST?.trim() || (publicMode ? '0.0.0.0' : '127.0.0.1');
+  const host = env.PRIVA_INDEXER_HOST?.trim() || (publicMode ? '0.0.0.0' : '127.0.0.1');
   if (publicMode && host !== '0.0.0.0') throw new Error('Render indexer must bind to 0.0.0.0.');
   if (!publicMode && !['127.0.0.1', '::1', 'localhost'].includes(host)) throw new Error('The local indexer only binds to loopback addresses.');
-  const port = Number(process.env.PRIVA_INDEXER_PORT || process.env.PORT || (publicMode ? 10000 : 8788));
+  const port = Number(env.PRIVA_INDEXER_PORT || env.PORT || (publicMode ? 10000 : 8788));
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PRIVA_INDEXER_PORT must be a valid TCP port.');
-  const corsOrigin = process.env.PRIVA_CORS_ORIGIN?.trim() || 'http://localhost:5173';
-  const upstream = process.env.PRIVA_INDEXER_UPSTREAM?.trim() || null;
+  const corsOrigin = env.PRIVA_CORS_ORIGIN?.trim() || 'http://localhost:5173';
+  const upstream = env.PRIVA_INDEXER_UPSTREAM?.trim() || null;
   if (upstream) {
     const url = new URL(upstream);
     const local = ['127.0.0.1', '::1', 'localhost'].includes(url.hostname);
     if (!['https:', ...(local ? ['http:'] : [])].includes(url.protocol)) throw new Error('PRIVA_INDEXER_UPSTREAM must use HTTPS unless it targets loopback.');
     if (url.pathname.endsWith('/')) url.pathname = url.pathname.slice(0, -1);
   }
-  const launchpad = process.env.PRIVA_LAUNCHPAD_ADDRESS?.trim();
+  const launchpad = env.PRIVA_LAUNCHPAD_ADDRESS?.trim();
   if (publicMode && !launchpad) throw new Error('Render indexer requires PRIVA_LAUNCHPAD_ADDRESS.');
   const launchpadRaw = launchpad ? parseAddress(launchpad).toRawString() : null;
   if (publicMode) {
@@ -53,31 +53,31 @@ function loadConfig() {
     try { origin = new URL(corsOrigin); } catch { throw new Error('PRIVA_CORS_ORIGIN must be an absolute HTTPS origin.'); }
     if (origin.protocol !== 'https:' || origin.pathname !== '/' || origin.search || origin.hash) throw new Error('Render indexer CORS origin must be an HTTPS origin without a path.');
   }
-  const chainApiValue = process.env.PRIVA_CHAIN_API?.trim() || (publicMode ? 'https://testnet.toncenter.com/api/v3' : null);
+  const chainApiValue = env.PRIVA_CHAIN_API?.trim() || (publicMode ? 'https://testnet.toncenter.com/api/v3' : null);
   const chainApi = chainApiValue ? chainApiValue.replace(/\/$/, '') : null;
   if (publicMode && !/^https:\/\//.test(chainApi)) throw new Error('Render indexer PRIVA_CHAIN_API must use HTTPS.');
   const direct = publicMode && !upstream;
   if (direct) {
     for (const name of ['PRIVA_LAUNCH_ID', 'PRIVA_LAUNCH_NAME', 'PRIVA_LAUNCH_SYMBOL', 'PRIVA_LAUNCH_ENDS', 'PRIVA_PRICE_NANOTON', 'PRIVA_TOTAL_SALE_UNITS', 'PRIVA_REFUND_GAS_RESERVE_NANOTON', 'PRIVA_MINT_MESSAGE_VALUE_NANOTON']) {
-      if (!process.env[name]?.trim()) throw new Error(`Render direct indexer requires ${name}.`);
+      if (!env[name]?.trim()) throw new Error(`Render direct indexer requires ${name}.`);
     }
-    if (process.env.PRIVA_IDENTITY_CAP_NANOTON && !validDecimal(process.env.PRIVA_IDENTITY_CAP_NANOTON, { nonZero: true })) throw new Error('PRIVA_IDENTITY_CAP_NANOTON must be a canonical non-zero decimal.');
-    if (!validDecimal(process.env.PRIVA_PRICE_NANOTON, { nonZero: true })) throw new Error('PRIVA_PRICE_NANOTON must be a canonical non-zero decimal.');
-    if (!validDecimal(process.env.PRIVA_TOTAL_SALE_UNITS)) throw new Error('PRIVA_TOTAL_SALE_UNITS must be a canonical decimal.');
-    if (!validDecimal(process.env.PRIVA_REFUND_GAS_RESERVE_NANOTON, { nonZero: true })) throw new Error('PRIVA_REFUND_GAS_RESERVE_NANOTON must be a canonical non-zero decimal.');
-    if (!validDecimal(process.env.PRIVA_MINT_MESSAGE_VALUE_NANOTON, { nonZero: true })) throw new Error('PRIVA_MINT_MESSAGE_VALUE_NANOTON must be a canonical non-zero decimal.');
+    if (env.PRIVA_IDENTITY_CAP_NANOTON && !validDecimal(env.PRIVA_IDENTITY_CAP_NANOTON, { nonZero: true })) throw new Error('PRIVA_IDENTITY_CAP_NANOTON must be a canonical non-zero decimal.');
+    if (!validDecimal(env.PRIVA_PRICE_NANOTON, { nonZero: true })) throw new Error('PRIVA_PRICE_NANOTON must be a canonical non-zero decimal.');
+    if (!validDecimal(env.PRIVA_TOTAL_SALE_UNITS)) throw new Error('PRIVA_TOTAL_SALE_UNITS must be a canonical decimal.');
+    if (!validDecimal(env.PRIVA_REFUND_GAS_RESERVE_NANOTON, { nonZero: true })) throw new Error('PRIVA_REFUND_GAS_RESERVE_NANOTON must be a canonical non-zero decimal.');
+    if (!validDecimal(env.PRIVA_MINT_MESSAGE_VALUE_NANOTON, { nonZero: true })) throw new Error('PRIVA_MINT_MESSAGE_VALUE_NANOTON must be a canonical non-zero decimal.');
   }
   return Object.freeze({
     mode, host, port, corsOrigin, upstream, launchpadAddress: launchpad || null, launchpadRaw, chainApi, direct,
-    launchId: process.env.PRIVA_LAUNCH_ID?.trim() || null,
-    launchName: process.env.PRIVA_LAUNCH_NAME?.trim() || null,
-    launchSymbol: process.env.PRIVA_LAUNCH_SYMBOL?.trim() || null,
-    launchEnds: process.env.PRIVA_LAUNCH_ENDS?.trim() || null,
-    identityCapNanoTon: process.env.PRIVA_IDENTITY_CAP_NANOTON || undefined,
-    priceNanoTonPerSaleUnit: process.env.PRIVA_PRICE_NANOTON?.trim() || null,
-    totalSaleUnits: process.env.PRIVA_TOTAL_SALE_UNITS?.trim() || null,
-    refundGasReserveNanoTon: process.env.PRIVA_REFUND_GAS_RESERVE_NANOTON?.trim() || null,
-    mintMessageValueNanoTon: process.env.PRIVA_MINT_MESSAGE_VALUE_NANOTON?.trim() || null,
+    launchId: env.PRIVA_LAUNCH_ID?.trim() || null,
+    launchName: env.PRIVA_LAUNCH_NAME?.trim() || null,
+    launchSymbol: env.PRIVA_LAUNCH_SYMBOL?.trim() || null,
+    launchEnds: env.PRIVA_LAUNCH_ENDS?.trim() || null,
+    identityCapNanoTon: env.PRIVA_IDENTITY_CAP_NANOTON || undefined,
+    priceNanoTonPerSaleUnit: env.PRIVA_PRICE_NANOTON?.trim() || null,
+    totalSaleUnits: env.PRIVA_TOTAL_SALE_UNITS?.trim() || null,
+    refundGasReserveNanoTon: env.PRIVA_REFUND_GAS_RESERVE_NANOTON?.trim() || null,
+    mintMessageValueNanoTon: env.PRIVA_MINT_MESSAGE_VALUE_NANOTON?.trim() || null,
   });
 }
 
@@ -262,7 +262,7 @@ export function createLocalIndexerServer(config) {
         jsonResponse(response, 200, { launches });
         return;
       }
-      const match = request.url?.match(/^\/v1\/purchases\/([0-9]+)$/);
+      const match = request.url?.match(/^\/v1\/purchases\/([0-9]{1,20})$/);
       if (match) {
         if (config.direct) {
           jsonResponse(response, 200, { queryId: match[1], state: await readQueryState(config, match[1]) });

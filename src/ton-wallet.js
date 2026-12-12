@@ -1,4 +1,4 @@
-import { deploymentConfig, requireTestnetDeployment } from './deployment-config.js';
+import { deploymentConfig, requireTestnetPurchases } from './deployment-config.js';
 import { Address } from '@ton/core';
 import { buildTestnetBuyTransaction, decodeTestnetBuyPayload, PRIVA_TESTNET_NETWORK } from './ton-transaction.js';
 
@@ -39,7 +39,7 @@ export class TonWalletManager {
   }
 
   async connectWallet() {
-    requireTestnetDeployment(this.deployment);
+    requireTestnetPurchases(this.deployment);
     if (!this.connector) throw new Error('TonConnect is unavailable until a reviewed testnet connector is configured.');
     await this.connector.openModal();
     this.applyWallet(this.connector.wallet);
@@ -58,7 +58,7 @@ export class TonWalletManager {
   }
 
   async sendTransaction(transaction) {
-    requireTestnetDeployment(this.deployment);
+    requireTestnetPurchases(this.deployment);
     if (!this.connector) throw new Error('TonConnect is unavailable until a reviewed testnet connector is configured.');
     if (!this.walletAddress) throw new Error('Connect a testnet wallet before requesting a transaction.');
     if (!transaction || transaction.network !== '-3' || !Array.isArray(transaction.messages) || transaction.messages.length !== 1) {

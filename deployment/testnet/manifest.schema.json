@@ -5,6 +5,7 @@
   "additionalProperties": false,
   "required": ["version", "network", "status", "sourceRevision", "launchpadAddress", "verifier", "jettonMinterAddress", "gatewayUrl", "indexerUrl", "tonConnectManifestUrl", "metadataUrl", "codeHashes", "circuit", "dex"],
   "properties": {
+    "access": { "const": "read-only" },
     "version": { "type": "string", "minLength": 1 },
     "network": { "const": "testnet" },
     "status": { "const": "reviewed" },

@@ -1,4 +1,4 @@
-import { requireLiveDeployment, requireTestnetDeployment } from './deployment-config.js';
+import { requireLiveDeployment, requireTestnetPurchases } from './deployment-config.js';
 
 function requireText(name, value) {
   if (typeof value !== 'string' || value.trim() === '') throw new TypeError(`${name} is required.`);
@@ -56,7 +56,7 @@ export class PrivaGatewayClient {
    * wait for an independently-indexed chain confirmation after broadcast.
    */
   async requestTestnetPurchaseAuthorization(request, deployment) {
-    const manifest = requireTestnetDeployment(deployment);
+    const manifest = requireTestnetPurchases(deployment);
     if (this.endpoint !== manifest.gatewayUrl.replace(/\/$/, '')) throw new Error('Gateway endpoint does not match the reviewed testnet manifest.');
     validatePurchaseRequest(request, manifest);
     const response = await this.fetchImpl(`${this.endpoint}/v1/purchase-authorizations`, {

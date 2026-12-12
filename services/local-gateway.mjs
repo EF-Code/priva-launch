@@ -300,7 +300,7 @@ export function createLocalGatewayServer(config, gateway) {
   });
 }
 
-function verifyArtifacts(dir) {
+export function verifyArtifacts(dir) {
   // Compare the mounted files to independent pins from the runtime checkout.
   const manifest = JSON.parse(readFileSync(path.join(root, 'vendor/zk-tele-runtime/artifacts/manifest.json'), 'utf8'));
   const pins = manifest.circuits.priva_purchase_auth.runtimeFiles;

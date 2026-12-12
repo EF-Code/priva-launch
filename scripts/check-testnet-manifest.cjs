@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, '..');
 
 function validateTestnetManifest(manifest) {
   if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) throw new Error('Manifest must be an object.');
+  if (manifest.access !== undefined && manifest.access !== 'read-only') throw new Error('Invalid testnet access restriction.');
   if (manifest.network !== 'testnet') throw new Error('Manifest network must be testnet.');
   if (manifest.status !== 'reviewed') throw new Error('Manifest status must be reviewed.');
   for (const field of ['version', 'launchpadAddress', 'jettonMinterAddress', 'gatewayUrl', 'indexerUrl', 'tonConnectManifestUrl', 'metadataUrl']) {

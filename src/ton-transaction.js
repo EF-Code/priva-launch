@@ -1,6 +1,6 @@
 import './browser-runtime.js';
 import { Address, beginCell, Cell } from '@ton/core';
-import { requireTestnetDeployment } from './deployment-config.js';
+import { requireTestnetPurchases } from './deployment-config.js';
 
 export const PRIVA_TESTNET_NETWORK = '-3';
 export const PRIVA_TESTNET_BUY_OPCODE = 0x50525642;
@@ -52,7 +52,7 @@ export function buildTestnetBuyTransaction({
   value,
   validUntil = Math.floor(Date.now() / 1000) + 300,
 }) {
-  const manifest = requireTestnetDeployment(deployment);
+  const manifest = requireTestnetPurchases(deployment);
   requireCanonicalAddress('deployment.launchpadAddress', manifest.launchpadAddress);
   const recipientAddress = requireCanonicalAddress('recipient', recipient);
   const normalizedQueryId = asBigInt('queryId', queryId);

@@ -1,4 +1,4 @@
-import { requireTestnetDeployment } from './deployment-config.js';
+import { requireTestnetPurchases } from './deployment-config.js';
 
 /**
  * Lazily creates the TonConnect UI only after a reviewed testnet manifest has
@@ -6,7 +6,7 @@ import { requireTestnetDeployment } from './deployment-config.js';
  * side effects and makes a missing manifest fail closed.
  */
 export async function createTestnetTonConnect(deployment) {
-  const manifest = requireTestnetDeployment(deployment);
+  const manifest = requireTestnetPurchases(deployment);
   if (typeof window === 'undefined') throw new Error('TonConnect is only available in a browser.');
   const { TonConnectUI } = await import('@tonconnect/ui');
   const ui = new TonConnectUI({ manifestUrl: manifest.tonConnectManifestUrl });

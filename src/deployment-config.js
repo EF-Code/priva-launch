@@ -28,6 +28,7 @@ const tonAddress = /^(?:EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{46}$/;
 /** Validates immutable inputs for a testnet-only interface build. */
 export function parseTestnetManifest(manifest) {
   if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) throw new TypeError('Deployment manifest must be an object.');
+  if (manifest.access !== undefined && manifest.access !== 'read-only') throw new Error('Invalid testnet access restriction.');
   if (manifest.network !== 'testnet') throw new Error('Only a reviewed testnet manifest may enable this interface.');
   if (manifest.status !== 'reviewed') throw new Error('Deployment manifest must have status "reviewed".');
   if (!revision.test(manifest.sourceRevision || '')) throw new Error('Deployment manifest sourceRevision must be a full Git SHA.');
@@ -64,6 +65,7 @@ function loadRuntimeDeployment() {
 export const deploymentConfig = loadRuntimeDeployment();
 
 export function getDeploymentStatus(config = deploymentConfig) {
+  if (config.access === 'read-only') return { enabled: false, label: 'Testnet · read-only' };
   if (config.manifestError) return { enabled: false, label: 'Manifest rejected; read-only mode' };
   if (config.mode === 'testnet' && config.dex?.kind === 'none') return { enabled: true, label: 'Reviewed fixed-price testnet manifest loaded' };
   return config.mode === 'testnet' ? { enabled: true, label: 'Reviewed testnet manifest loaded' } : { enabled: false, label: 'Manifest required' };
@@ -71,6 +73,12 @@ export function getDeploymentStatus(config = deploymentConfig) {
 
 export function requireTestnetDeployment(config = deploymentConfig) {
   if (config.mode !== 'testnet') throw new Error('Testnet interaction is disabled until a reviewed testnet manifest is configured.');
+  return config;
+}
+
+export function requireTestnetPurchases(config = deploymentConfig) {
+  requireTestnetDeployment(config);
+  if (config.access === 'read-only') throw new Error('Purchases are disabled for this read-only testnet deployment.');
   return config;
 }
 
