@@ -19,6 +19,9 @@ The harness covers:
   authenticated `excesses#d53276db` settlement acknowledgement;
 - excess refund claim ordering, duplicate-claim rejection, and sender-bound
   refund authorization;
+- cumulative purchase limits across wallets for one synthetic Telegram account,
+  including unchanged supply and accounting after a rejected purchase, and
+  an independent allowance for a second account using the same wallet;
 - action/query accounting and finalized sale invariants;
 - a direct mint rejection/bounce with a refundable pending purchase;
 - a downstream wallet failure with the minter's authenticated

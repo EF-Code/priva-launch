@@ -239,11 +239,11 @@ async function loadArtifacts() {
   };
 }
 
-async function makeProof({ now, launchpad, recipient, clientNonce }) {
+async function makeProof({ now, launchpad, recipient, clientNonce, userId = 424242 }) {
   const launchpadLimbs = toBasechainAddressLimbs(launchpad);
   const recipientLimbs = toBasechainAddressLimbs(recipient);
   const proofPayload = await PrivaPurchaseAuthProofGenerator.generateProof({
-    userId: 424242,
+    userId,
     authDate: now - 5,
     isPremium: true,
     appDomain: DOMAIN,
@@ -383,6 +383,50 @@ async function runSuccessLifecycle() {
   return scenario;
 }
 
+async function runCrossWalletCap() {
+  const { blockchain, buyer, minter, launchpad } = await setup({ claimAdmin: true });
+  const otherWallet = await blockchain.treasury('second-buyer-wallet', { balance: toNano('10') });
+  async function purchase(wallet, userId, queryId) {
+    const proof = await makeProof({
+      now: blockchain.now, launchpad: launchpad.address, recipient: wallet.address,
+      clientNonce: queryId, userId,
+    });
+    const result = await launchpad.sendBuy(
+      wallet.getSender(), queryId, PRICE, wallet.address, proof.proof, proof.publicInputs,
+      PRICE + REFUND_GAS_RESERVE + toNano('0.1'),
+    );
+    const tx = result.transactions.find(tx => tx.address === accountId(launchpad.address));
+    return { exit: tx?.description?.computePhase?.exitCode, signals: proof.payload.publicSignals };
+  }
+
+  // One identity buys up to its allowance across two distinct recipient wallets.
+  const first = await purchase(buyer, 424242, 4001);
+  const second = await purchase(otherWallet, 424242, 4002);
+  assert.equal(first.exit, 0);
+  assert.equal(second.exit, 0);
+  assert.equal(first.signals[0], second.signals[0]);
+  assert.notEqual(first.signals[1], second.signals[1]);
+  const atCap = await launchpad.getAccounting();
+  assert.equal(atCap.acceptedNanoTon, IDENTITY_CAP);
+  assert.equal(atCap.pendingSaleUnits, 0n);
+  const supply = (await minter.getJettonData()).totalSupply;
+  assert.equal(supply, 2n * RAW_JETTON_PER_UNIT);
+
+  const excess = await purchase(buyer, 424242, 4003);
+  assert.equal(excess.exit, 920, 'a fresh authorization cannot reset the identity cap');
+  assert.equal(await launchpad.getQueryUsed(4003), false);
+  assert.deepEqual(await launchpad.getAccounting(), atCap);
+  assert.equal((await minter.getJettonData()).totalSupply, supply);
+
+  // The same wallet may receive a purchase for a different, eligible identity.
+  const independent = await purchase(buyer, 424243, 4004);
+  assert.notEqual(independent.signals[0], first.signals[0]);
+  assert.equal(independent.exit, 0);
+  assert.equal((await launchpad.getAccounting()).acceptedNanoTon, IDENTITY_CAP + PRICE);
+  assert.equal((await minter.getJettonData()).totalSupply, supply + RAW_JETTON_PER_UNIT);
+  console.log('✓ one Telegram identity shares a cap across wallets, independent identities retain their own allowance');
+}
+
 async function runDirectBounceLifecycle() {
   const scenario = await setup({ claimAdmin: false });
   const { blockchain, buyer, minter, launchpad } = scenario;
@@ -461,6 +505,7 @@ async function runPolicyAndCallbackGuards() {
 
 async function main() {
   const success = await runSuccessLifecycle();
+  await runCrossWalletCap();
   await runDirectBounceLifecycle();
   await runDownstreamBounceLifecycle();
   await runPolicyAndCallbackGuards();
