@@ -34,7 +34,8 @@ export class PrivaGatewayClient {
       throw new TypeError('A pinned HTTPS gateway endpoint is required.');
     }
     this.endpoint = endpoint.replace(/\/$/, '');
-    this.fetchImpl = fetchImpl;
+    // Native browser fetch requires a Window receiver when called as a method.
+    this.fetchImpl = fetchImpl.bind(globalThis);
   }
 
   async requestPurchaseAuthorization(request, deployment) {

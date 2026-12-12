@@ -47,13 +47,14 @@ export class PrivaIndexerClient {
   constructor({ endpoint, fetchImpl = fetch } = {}) {
     if (typeof endpoint !== 'string' || !endpoint.startsWith('https://')) throw new TypeError('A pinned HTTPS indexer endpoint is required.');
     this.endpoint = endpoint.replace(/\/$/, '');
-    this.fetchImpl = fetchImpl;
+    // Native browser fetch requires a Window receiver when called as a method.
+    this.fetchImpl = fetchImpl.bind(globalThis);
   }
 
   async listTestnetLaunches(deployment) {
     const manifest = requireTestnetDeployment(deployment);
     if (this.endpoint !== manifest.indexerUrl.replace(/\/$/, '')) throw new Error('Indexer endpoint does not match the reviewed testnet manifest.');
-    const response = await this.fetchImpl(`${this.endpoint}/v1/launches`, { headers: { Accept: 'application/json' } });
+    const response = await this.fetchImpl(`${this.endpoint}/v1/launches`, { headers: { Accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(20000) });
     if (!response.ok) throw new Error(`Testnet indexer request failed (${response.status}).`);
     const body = await response.json();
     if (!body || !Array.isArray(body.launches) || body.launches.length > 100) throw new Error('Testnet indexer returned an invalid launch list.');

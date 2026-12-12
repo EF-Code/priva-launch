@@ -31,7 +31,8 @@ const launch = {
   participants: 0, raisedTon: 0, state: 'active', ends: 'test window',
 };
 const requests = [];
-globalThis.fetch = async (url, options) => {
+globalThis.fetch = async function (url, options) {
+  assert.equal(this, globalThis, 'browser fetch needs a valid receiver');
   if (url === manifest.indexerUrl + '/v1/launches') return Response.json({ launches: [launch] });
   assert.equal(url, manifest.gatewayUrl + '/v1/purchase-authorizations');
   const request = JSON.parse(options.body);
