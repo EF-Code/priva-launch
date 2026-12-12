@@ -316,7 +316,12 @@ async function setup({ claimAdmin, withWalletLibrary = true }) {
   const minterInit = { code: artifacts.minterCode, data: minterData };
   const minterAddress = contractAddress(0, minterInit);
   const minter = blockchain.openContract(new JettonMinterContract(minterAddress, minterInit));
-  await minter.sendDeploy(deployer.getSender(), toNano('5'));
+  const deployed = await minter.sendBody(deployer.getSender(),
+    beginCell().storeUint(0xd372158c, 32).storeUint(0, 64).endCell(), toNano('5'));
+  const activation = deployed.transactions.find(tx => tx.inMessage?.info.dest?.equals(minterAddress));
+  assert.equal(activation?.description.aborted, false);
+  assert.equal(activation.description.computePhase.exitCode, 0);
+  assert.equal(activation.endStatus, 'active');
 
   const appDomainHash = await NullifierDeriver.hashAppDomain(DOMAIN);
   const issuerKeyHash = await NullifierDeriver.deriveIssuerKeyHash(ISSUER_SECRET);

@@ -89,6 +89,8 @@ fun main(
         bounce: BounceMode.NoBounce,
         value: deployValue,
         dest: destination,
+        // The pinned minter reads op + query ID before dispatch, even on deployment.
+        body: beginCell().storeUint(0xd372158c, 32).storeUint(0, 64).endCell(),
     });
     val result = net.send(deployer.address, deployMessage);
     result.giveName("priva-testnet-settlement-minter-deploy");
