@@ -16,14 +16,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { Address } from '@ton/core';
-import { proofToMessageCell } from '../vendor/zk-tele-auth/node_modules/export-ton-verifier/dist/index.js';
-import { ZkTeleAuthGateway } from '../vendor/zk-tele-auth/dist/gateway/server.js';
-import { assertFieldElement } from '../vendor/zk-tele-auth/dist/sdk/poseidon.js';
-import { toBasechainAddressLimbs } from '../vendor/zk-tele-auth/dist/sdk/ton-address-binding.js';
+import { buildTonGroth16VerifierMessage, TON_GROTH16_VERIFY_OPCODE } from '../vendor/zk-tele-runtime/dist/sdk/ton.js';
+import { ZkTeleAuthGateway } from '../vendor/zk-tele-runtime/dist/gateway/server.js';
+import { assertFieldElement } from '../vendor/zk-tele-runtime/dist/sdk/poseidon.js';
+import { toBasechainAddressLimbs } from '../vendor/zk-tele-runtime/dist/sdk/experimental/priva.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const defaultArtifactsDir = path.join(root, 'vendor', 'zk-tele-auth', 'artifacts');
-const GROTH16_TOLK_MESSAGE_OP = 993839639;
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_UINT32 = 0xffff_ffff;
 
@@ -186,7 +185,7 @@ function authorizationExpiry(body, now, maxTtl) {
 
 function splitProofMessage(message) {
   const payload = message.beginParse();
-  if (payload.loadUint(32) !== GROTH16_TOLK_MESSAGE_OP) throw new Error('Unexpected Groth16 message opcode.');
+  if (payload.loadUint(32) !== TON_GROTH16_VERIFY_OPCODE) throw new Error('Unexpected Groth16 message opcode.');
   const proof = payload.loadRef();
   const publicInputs = payload.loadRef();
   payload.endParse();
@@ -222,12 +221,7 @@ async function authorize(body, config, gateway) {
     circuitVersion: 1,
   });
 
-  const message = await proofToMessageCell({
-    proof: result.proofPayload.proof,
-    publicSignals: result.proofPayload.publicSignals,
-    protocol: 'groth16',
-    lang: 'tolk',
-  });
+  const message = await buildTonGroth16VerifierMessage(result.proofPayload);
   const { proof, publicInputs } = splitProofMessage(message);
   return Object.freeze({
     proof: proof.toBoc({ idx: false }).toString('base64'),
@@ -277,6 +271,8 @@ export function startLocalGateway() {
     issuerSecret: config.issuerSecret,
     appDomain: config.appDomain,
     maxTokenAgeSec: config.maxTokenAgeSec,
+    maxAuthorizationTtlSec: config.maxAuthorizationTtlSec,
+    enableExperimentalPriva: true,
     requirePremium: config.requirePremium,
     corsOrigin: config.corsOrigin,
     maxBodyBytes: MAX_BODY_BYTES,

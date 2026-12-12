@@ -5,8 +5,8 @@
  * the environment and is never included in the output.
  */
 
-import { NullifierDeriver } from '../vendor/zk-tele-auth/dist/sdk/nullifier.js';
-import { assertFieldElement } from '../vendor/zk-tele-auth/dist/sdk/poseidon.js';
+import { NullifierDeriver } from '../vendor/zk-tele-runtime/dist/sdk/nullifier.js';
+import { assertFieldElement } from '../vendor/zk-tele-runtime/dist/sdk/poseidon.js';
 
 function required(name) {
   const value = process.env[name];

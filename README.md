@@ -54,9 +54,15 @@ Check `acton --version` before building. Keep the recorded hashes intact.
 ```bash
 git submodule update --init --recursive
 npm ci
-npm ci --prefix vendor/zk-tele-auth
+npm ci --prefix vendor/zk-tele-runtime
 npm run dev
 ```
+
+The two ZK Tele Auth revisions have different roles. `vendor/zk-tele-auth`
+pins the original Tolk verifier source and circuit artifacts for testnet.
+Only `vendor/zk-tele-runtime` needs an npm install. It provides the Node
+gateway, SDK, and test tooling. Updating it must preserve the original
+testnet verifier, proving files, and StateInit hashes.
 
 Run the validation suite:
 

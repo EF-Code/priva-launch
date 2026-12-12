@@ -14,7 +14,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const zkRequire = createRequire(path.join(root, 'vendor/zk-tele-auth/package.json'));
+const zkRequire = createRequire(path.join(root, 'vendor/zk-tele-runtime/package.json'));
 const {
   beginCell,
   Cell,
@@ -31,7 +31,7 @@ const {
   PrivaPurchaseAuthProofGenerator,
   PrivaPurchaseAuthProofVerifier,
   toBasechainAddressLimbs,
-} = await import(path.join(root, 'vendor/zk-tele-auth/dist/sdk/index.js'));
+} = await import(path.join(root, 'vendor/zk-tele-runtime/dist/sdk/experimental/priva.js'));
 
 const MINTER_CHANGE_ADMIN_OPCODE = 0x6501f354;
 const MINTER_CLAIM_ADMIN_OPCODE = 0xfb88e119;

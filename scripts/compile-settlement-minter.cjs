@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const { createRequire } = require('node:module');
 
 const root = path.join(__dirname, '..');
-const requireFromZk = createRequire(path.join(root, 'vendor', 'zk-tele-auth', 'package.json'));
+const requireFromZk = createRequire(path.join(root, 'vendor', 'zk-tele-runtime', 'package.json'));
 const { compileFunc } = requireFromZk('@ton-community/func-js');
 const { Cell } = require('@ton/core');
 

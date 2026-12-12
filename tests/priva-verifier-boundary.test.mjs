@@ -12,7 +12,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const zkRequire = createRequire(path.join(root, 'vendor/zk-tele-auth/package.json'));
+const zkRequire = createRequire(path.join(root, 'vendor/zk-tele-runtime/package.json'));
 const {
   beginCell,
   Cell,
@@ -25,7 +25,7 @@ const { proofToMessageCell } = zkRequire('export-ton-verifier');
 const {
   PrivaPurchaseAuthProofGenerator,
   toBasechainAddressLimbs,
-} = await import(path.join(root, 'vendor/zk-tele-auth/dist/sdk/index.js'));
+} = await import(path.join(root, 'vendor/zk-tele-runtime/dist/sdk/experimental/priva.js'));
 
 function hasExitCode(result, exitCode) {
   return result.transactions.some((transaction) =>
