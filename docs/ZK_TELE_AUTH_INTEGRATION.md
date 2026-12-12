@@ -3,8 +3,10 @@
 **Status:** Gateway integration contract locked. The testnet profile uses
 Priva-specific proving artifacts; production ceremony and verifier assurance
 remain release gates.
-**Reference implementation:** `/home/wellington/stuff/zk-tele-auth` at commit
-`e50efa2` (inspected locally on 2026-08-07).  
+**Pinned revisions** are tracked by the Git submodules. `vendor/zk-tele-auth`
+supplies the historical verifier and proving files. `vendor/zk-tele-runtime`
+supplies the current gateway and experimental SDK. Run `git submodule status`
+to inspect the exact commits.
 **Trust model:** Gateway-attested Telegram credential plus an on-chain Groth16
 proof verifier.
 

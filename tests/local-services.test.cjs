@@ -9,7 +9,7 @@ const address = 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c';
 function launch(script, env) {
   const child = spawn(process.execPath, [path.join(root, script)], {
     cwd: root,
-    env: { ...process.env, ...env },
+    env: { PATH: process.env.PATH, ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '';
@@ -49,6 +49,7 @@ async function runGatewayTest() {
     PRIVA_LAUNCHPAD_ADDRESS: address,
     PRIVA_CORS_ORIGIN: 'http://localhost:5173',
     PRIVA_GATEWAY_PORT: '18787',
+    PRIVA_REQUEST_BURST: '2', PRIVA_REQUESTS_PER_MINUTE: '1',
     ZK_TELE_AUTH_ARTIFACTS_DIR: path.join(root, 'vendor/zk-tele-auth/artifacts'),
   });
   try {
@@ -62,7 +63,18 @@ async function runGatewayTest() {
       body: '{}',
     });
     assert.equal(malformed.status, 400);
-    assert.match((await malformed.json()).error, /initData/);
+    assert.equal((await malformed.json()).error, 'authorization rejected');
+    const post = (body, type = 'application/json') => fetch('http://127.0.0.1:18787/v1/purchase-authorizations', {
+      method: 'POST', headers: { 'Content-Type': type }, body,
+    });
+    assert.equal((await post('{}', 'text/plain')).status, 415);
+    const invalid = await post('private-bot-data');
+    assert.equal(invalid.status, 400);
+    assert.doesNotMatch(await invalid.text(), /private-bot-data/);
+    const limited = await post('{}');
+    assert.equal(limited.status, 429);
+    assert(Number(limited.headers.get('retry-after')) > 0);
+    assert.equal((await fetch('http://127.0.0.1:18787/healthz')).status, 200);
 
     const foreign = await fetch('http://127.0.0.1:18787/healthz', { headers: { Origin: 'https://attacker.invalid' } });
     assert.equal(foreign.status, 403);
@@ -76,7 +88,9 @@ async function runRenderGatewayModeTest() {
     PRIVA_GATEWAY_MODE: 'render',
     PRIVA_GATEWAY_HOST: '0.0.0.0',
     PRIVA_GATEWAY_PORT: '18789',
-    TELEGRAM_BOT_TOKEN: 'unit-test-token',
+    TELEGRAM_WEB_APP_KEY_HEX: '11'.repeat(32),
+    PRIVA_ISSUER_KEY_HASH: '18383892986044572011577175936153803144258131579165066640514793149941085787990',
+    PRIVA_APP_DOMAIN_HASH: '35158561066375179817939987518076432195770699254656776662557974205216647850095',
     PRIVA_ISSUER_SECRET: '123',
     PRIVA_APP_DOMAIN: 'ef-code.github.io',
     PRIVA_LAUNCH_ID: 'local-launch-v1',
@@ -92,6 +106,22 @@ async function runRenderGatewayModeTest() {
   } finally {
     await stop(service.child);
   }
+}
+
+async function runGatewayPolicyTest() {
+  const { createConfiguredGateway } = await import('../services/local-gateway.mjs');
+  const env = {
+    PRIVA_GATEWAY_MODE: 'render', TELEGRAM_WEB_APP_KEY_HEX: 'ab'.repeat(32),
+    PRIVA_ISSUER_SECRET: '123', PRIVA_ISSUER_KEY_HASH: '1',
+    PRIVA_APP_DOMAIN: 'ef-code.github.io', PRIVA_CORS_ORIGIN: 'https://ef-code.github.io',
+    PRIVA_APP_DOMAIN_HASH: '35158561066375179817939987518076432195770699254656776662557974205216647850095',
+    PRIVA_LAUNCH_ID: 'local-launch-v1', PRIVA_LAUNCH_ID_HASH: '1', PRIVA_LAUNCHPAD_ADDRESS: address,
+  };
+  await assert.rejects(createConfiguredGateway(env), /issuer commitment/);
+  await assert.rejects(createConfiguredGateway({ ...env, PRIVA_ISSUER_KEY_HASH: '' }), /ISSUER_KEY_HASH/);
+  await assert.rejects(createConfiguredGateway({ ...env, PRIVA_APP_DOMAIN: 'different.example' }), /domain/);
+  await assert.rejects(createConfiguredGateway({ ...env, TELEGRAM_BOT_TOKEN: 'both' }), /never both/);
+  await assert.rejects(createConfiguredGateway({ ...env, ZK_TELE_AUTH_ARTIFACTS_DIR: 'missing-artifacts' }), /ENOENT/);
 }
 
 async function runIndexerTest() {
@@ -208,7 +238,7 @@ async function runDirectIndexerTest() {
   }
 }
 
-Promise.all([runGatewayTest(), runRenderGatewayModeTest(), runIndexerTest(), runRenderIndexerConfigTest(), runDirectIndexerTest()])
+Promise.all([runGatewayPolicyTest(), runGatewayTest(), runRenderGatewayModeTest(), runIndexerTest(), runRenderIndexerConfigTest(), runDirectIndexerTest()])
   .then(() => console.log('✅ Local gateway/indexer boundary tests passed'))
   .catch((error) => {
     console.error(error);
