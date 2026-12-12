@@ -4,10 +4,10 @@ Privacy-preserving, fixed-price token launches on TON.
 
 ## Release status
 
-Priva is currently a controlled testnet release candidate. The default build is
-intentionally unconfigured: no runtime deployment manifest is committed, so
-wallet actions remain disabled until the exact testnet addresses, service
-endpoints, code hashes, and policy commitments are published together.
+[Priva testnet](https://priva-launch-testnet.vercel.app/) displays live
+inventory in **read-only mode**. The checked-in [deployment manifest](deployment/testnet/reviewed-manifest.json)
+pins the deployed contracts and public services. The hosted build disables wallet
+actions and purchases. Plain `npm run build` still loads no deployment.
 
 The repository contains the testnet launchpad, settlement-minter integration,
 Telegram-bound purchase authorization flow, TonConnect boundary, and read-only
@@ -89,8 +89,7 @@ tokens or issuer secrets in shell history, logs, manifests, or commits.
 4. Run the manifest, endpoint, initialization, and release-payload checks.
 5. Execute a real Telegram authorization and wallet-approved lifecycle test.
 
-The application remains read-only until the runtime manifest is injected by
-the build pipeline. See the [protocol specification](docs/PROTOCOL_SPEC.md),
+The hosted read-only restriction also applies after manifest injection. See the [protocol specification](docs/PROTOCOL_SPEC.md),
 [wallet integration gate](docs/WALLET_AND_CHAIN_INTEGRATION.md),
 [service contract](docs/GATEWAY_AND_INDEXER_SERVICE.md), and
 [release-readiness guide](docs/RELEASE_READINESS.md).

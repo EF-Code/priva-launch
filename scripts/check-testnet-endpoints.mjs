@@ -6,6 +6,8 @@
  * contract transaction.
  */
 import { createRequire } from 'node:module';
+import { PrivaIndexerClient } from '../src/indexer-client.js';
+import { parseTestnetManifest } from '../src/deployment-config.js';
 
 const require = createRequire(import.meta.url);
 const { readManifest } = require('./check-testnet-manifest.cjs');
@@ -69,9 +71,20 @@ if (!metadata || typeof metadata !== 'object' || typeof metadata.name !== 'strin
 for (const [name, base] of [['gatewayUrl', manifest.gatewayUrl], ['indexerUrl', manifest.indexerUrl]]) {
   const response = await get(endpoint(base, '/healthz'), `${name} health`, { Origin: appOrigin });
   const body = await response.json();
-  if (!body || typeof body !== 'object') throw new Error(`${name} health response is not JSON.`);
+  if (name === 'gatewayUrl') {
+    if (body?.service !== 'priva-gateway' || body.circuitVersion !== manifest.circuit.version ||
+        typeof body.configured !== 'boolean') throw new Error('Unexpected gateway health response.');
+    if (!body.configured && manifest.access !== 'read-only') throw new Error('Gateway is not ready to authorize purchases.');
+    console.log('  gateway configured=' + body.configured);
+  } else if (body?.service !== 'priva-indexer' || !(body.chainConfigured || body.upstreamConfigured)) {
+    throw new Error('Indexer has no data provider.');
+  }
 }
 
+const indexer = new PrivaIndexerClient({ endpoint: manifest.indexerUrl });
+const launches = await indexer.listTestnetLaunches(parseTestnetManifest(manifest));
+if (!launches.length) throw new Error('The reviewed launchpad is missing from discovery.');
+if (manifest.access === 'read-only') console.log('  Read-only deployment. No purchase readiness claimed.');
 console.log(`✓ Public testnet endpoints passed (${manifest.sourceRevision})`);
 console.log(`  appOrigin=${appOrigin}`);
 console.log(`  metadata=${metadataUrl.origin}${metadataUrl.pathname}`);

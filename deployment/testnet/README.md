@@ -4,23 +4,33 @@ This directory is the only repository location for public, reviewed testnet
 deployment metadata. It must contain no seed phrase, private key, API token,
 Telegram bot token, or gateway issuer secret.
 
-The public, testnet-only TEP-64 metadata endpoint is
-`https://ef-code.github.io/priva-launch/testnet/v1/metadata.json`. Its source
-is in `docs/testnet/v1/metadata.json` for GitHub Pages. Pin both this HTTPS URL
-and the file's SHA-256 digest in a real reviewed minter deployment record; the
-page itself is not deployment approval and must never be repurposed for
-mainnet without an independent review.
+## Current hosted profile
 
-The live document was verified byte-for-byte against commit `2c0e770` on
-2026-08-10. Its SHA-256 digest is
-`e0c4409d35ba05df5d9b6845a6ad02cc7bf851ca659fa2367834d5739ed9c381`.
+The [public app](https://priva-launch-testnet.vercel.app/) uses
+`reviewed-manifest.json` with `access` set to `read-only`. The canonical
+payload binds this manifest to the original reviewed initialization and
+contract source revision. It carries no new owner attestation. A purchase
+release requires a new review and payload.
 
-`reviewed-manifest.json` is deliberately absent. Add it only after all values
-are collected from a real testnet deployment and checked by the project owner.
-It is safe to commit because TON addresses, code hashes, URLs, and public
-circuit commitments are not credentials.
+- `/indexer/v1/launches` reads TON Center. Successful inventory reads may
+  be reused for three seconds per instance. Purchase status is never cached.
+- `/gateway/healthz` reports liveness and whether a matching issuer is configured.
+  `/gateway/readyz` and proof requests return HTTP 503 while unconfigured.
+  The service checks the reviewed Poseidon issuer commitment and circuit hashes.
+  Only the original `PRIVA_ISSUER_SECRET` and the authorized bot's derived
+  `TELEGRAM_WEB_APP_KEY_HEX` belong in the Vercel project's encrypted settings.
+  The original GNOME Secret Service lookup uses service `priva-launch` and
+  item `issuer-secret`. A different issuer requires a different contract.
+- The contract's application namespace remains `ef-code.github.io`. CORS and
+  TonConnect use the current HTTPS origin. The old GitHub Pages metadata URL
+  in the minter redirected to a 404 during verification. The hosted metadata
+  mirror uses the current origin for the token image. This does not update
+  on-chain metadata or fix wallets following the old URL.
+- The original metadata digest in `observed-deployments.json` describes
+  `docs/testnet/v1/metadata.json`. The hosted mirror has SHA-256
+  `20d07810aabccccd685b52f2869f5c9c4242db721a6febca0ae03e953ac4aff1`.
 
-Before creating that manifest, the team must provide:
+## Required deployment inputs
 
 1. a compiled and lifecycle-tested launchpad and inlined verifier
    implementation; the factory and adapter are required only for a later
@@ -52,10 +62,9 @@ no verifier address to record.
 
 `observed-deployments.json` records the two actual testnet deployments and
 read-only post-deploy code/data-hash checks, the inlined verifier source
-digest, and the live TonConnect origin. Its `observed-testnet` status is
+digest, and the original TonConnect origin. Its `observed-testnet` status is
 deliberate: it is chain evidence, not a substitute for the runtime manifest.
-There is no separate verifier endpoint for the current inlined design. The
-public gateway/indexer remain unfilled until those services exist. A
+There is no separate verifier endpoint for the current inlined design. A
 fixed-price testnet manifest may explicitly disable DEX migration; that does
 not make the fail-closed DeDust adapter deployable.
 
