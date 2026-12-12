@@ -18,6 +18,8 @@ function normalizeLaunch(value) {
   const participants = Number(value.participants);
   const ends = typeof value.ends === 'string' ? value.ends.trim() : '';
   const priceNanoTonPerSaleUnit = canonicalDecimal('priceNanoTonPerSaleUnit', value.priceNanoTonPerSaleUnit, { nonZero: true });
+  const identityCapNanoTon = canonicalDecimal('identityCapNanoTon', value.identityCapNanoTon, { nonZero: true });
+  if (value.identityCapNanoTon !== undefined && !identityCapNanoTon) return null;
   const remainingSaleUnits = canonicalDecimal('remainingSaleUnits', value.remainingSaleUnits);
   const refundGasReserveNanoTon = canonicalDecimal('refundGasReserveNanoTon', value.refundGasReserveNanoTon, { nonZero: true });
   const mintMessageValueNanoTon = canonicalDecimal('mintMessageValueNanoTon', value.mintMessageValueNanoTon, { nonZero: true });
@@ -34,6 +36,7 @@ function normalizeLaunch(value) {
     ends,
     priceNanoTonPerSaleUnit,
     remainingSaleUnits,
+    identityCapNanoTon,
     refundGasReserveNanoTon,
     mintMessageValueNanoTon,
   });

@@ -31,6 +31,8 @@ async function runGatewayClientTests() {
   const result = await client.requestTestnetPurchaseAuthorization(request, deployment);
   assert.equal(result.proof, 'proof-boc-base64');
   assert.equal(result.publicInputs, 'inputs-boc-base64');
+  assert.equal(calls[0].options.redirect, 'error');
+  assert.ok(calls[0].options.signal instanceof AbortSignal);
   assert.equal(calls[0].url, 'https://gateway.example.test/v1/purchase-authorizations');
   await assert.rejects(client.requestTestnetPurchaseAuthorization({ ...request, recipientAddress: undefined }, deployment), /recipientAddress/);
   await assert.rejects(client.requestTestnetPurchaseAuthorization(request, { ...deployment, gatewayUrl: 'https://other.example.test' }), /does not match/);

@@ -2,7 +2,7 @@ const assert = require('assert');
 
 async function runPurchaseFlowTests() {
   const { beginCell } = await import('@ton/core');
-  const { calculatePurchaseValue, createClientNonce, prepareTestnetPurchase } = await import('../src/purchase-flow.js');
+  const { purchaseBounds, calculatePurchaseValue, createClientNonce, prepareTestnetPurchase } = await import('../src/purchase-flow.js');
   const address = 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c';
   const deployment = { mode: 'testnet', launchpadAddress: address, gatewayUrl: 'https://gateway.example.test' };
   const launch = {
@@ -16,6 +16,17 @@ async function runPurchaseFlowTests() {
   const quote = calculatePurchaseValue({ launch, saleUnits: '10' });
   assert.equal(quote.maxValue, 850000000n);
   assert.equal(quote.value, 855000000n);
+  const terms = require('../deployment/testnet/reviewed-init.json').policy.saleTerms;
+  const reviewed = { ...terms, remainingSaleUnits: terms.totalSaleUnits };
+  const { minUnits, maxUnits } = purchaseBounds(reviewed);
+  assert.equal(minUnits, 2352942n);
+  assert.equal(maxUnits, 50000000n);
+  const smallest = calculatePurchaseValue({ launch: reviewed, saleUnits: minUnits });
+  assert.equal(smallest.value, 250000070n);
+  assert.throws(() => calculatePurchaseValue({ launch: reviewed, saleUnits: minUnits - 1n }), /Minimum/);
+  assert.throws(() => calculatePurchaseValue({ launch: reviewed, saleUnits: maxUnits + 1n }), /per-account/);
+  assert.equal(calculatePurchaseValue({ launch: reviewed, saleUnits: maxUnits }).maxValue, BigInt(terms.identityCapNanoTon));
+  assert.equal(purchaseBounds({ ...reviewed, remainingSaleUnits: '17' }).maxUnits, 17n);
   let nonceAttempts = 0;
   const safeNonce = createClientNonce((bytes) => {
     nonceAttempts += 1;

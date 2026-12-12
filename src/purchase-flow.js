@@ -43,16 +43,28 @@ export function createClientNonce(randomValues = globalThis.crypto?.getRandomVal
   }
 }
 
-export function calculatePurchaseValue({ launch, saleUnits }) {
+// Use integer division so the first selectable purchase always covers minting.
+// The static identity cap is an upper bound. Prior purchases are checked on-chain.
+export function purchaseBounds(launch) {
   if (!launch || typeof launch !== 'object' || Array.isArray(launch)) throw new TypeError('A reviewed launch record is required.');
-  const units = unitsBigInt(saleUnits);
   const remaining = decimalBigInt('launch.remainingSaleUnits', launch.remainingSaleUnits);
-  if (units > remaining) throw new RangeError('Requested sale units exceed the indexed remaining supply.');
   const price = decimalBigInt('launch.priceNanoTonPerSaleUnit', launch.priceNanoTonPerSaleUnit, { nonZero: true });
-  const reserve = decimalBigInt('launch.refundGasReserveNanoTon', launch.refundGasReserveNanoTon, { nonZero: true });
   const minimum = decimalBigInt('launch.mintMessageValueNanoTon', launch.mintMessageValueNanoTon, { nonZero: true });
+  const minUnits = (minimum + price - 1n) / price;
+  const cap = launch.identityCapNanoTon == null ? remaining
+    : decimalBigInt('launch.identityCapNanoTon', launch.identityCapNanoTon, { nonZero: true }) / price;
+  return { minUnits, maxUnits: cap < remaining ? cap : remaining, price, remaining };
+}
+
+export function calculatePurchaseValue({ launch, saleUnits }) {
+  const { minUnits, maxUnits, price, remaining } = purchaseBounds(launch);
+  const units = unitsBigInt(saleUnits);
+  if (units > remaining) throw new RangeError('Requested sale units exceed the indexed remaining supply.');
+  if (units < minUnits) throw new RangeError('Minimum purchase is ' + minUnits + ' sale units.');
+  if (units > maxUnits) throw new RangeError('Purchase exceeds the per-account limit of ' + maxUnits + ' sale units.');
+  const reserve = decimalBigInt('launch.refundGasReserveNanoTon', launch.refundGasReserveNanoTon, { nonZero: true });
   const maxValue = price * units;
-  if (maxValue >= MAX_COINS || maxValue < minimum) throw new RangeError('Requested value is outside the reviewed sale bounds.');
+  if (maxValue >= MAX_COINS) throw new RangeError('Requested value is outside the reviewed sale bounds.');
   const value = maxValue + reserve;
   if (value >= MAX_COINS) throw new RangeError('Requested transaction value exceeds the TON coin limit.');
   return Object.freeze({ units, maxValue, reserve, value });

@@ -216,6 +216,7 @@ async function runDirectIndexerTest() {
     launchSymbol: 'DTL',
     launchEnds: 'test window',
     priceNanoTonPerSaleUnit: '85',
+    identityCapNanoTon: '4250000000',
     totalSaleUnits: '1000000000',
     refundGasReserveNanoTon: '50000000',
     mintMessageValueNanoTon: '200000000',
@@ -226,6 +227,7 @@ async function runDirectIndexerTest() {
     assert.equal(launches.status, 200);
     const body = await launches.json();
     assert.equal(body.launches.length, 1);
+    assert.equal(body.launches[0].identityCapNanoTon, '4250000000');
     assert.equal(body.launches[0].raisedTon, 5);
     assert.equal(body.launches[0].participants, 1);
     assert.equal(body.launches[0].remainingSaleUnits, '999999997');

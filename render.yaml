@@ -69,6 +69,8 @@ services:
         value: PRIVA-T
       - key: PRIVA_LAUNCH_ENDS
         value: Controlled testnet window
+      - key: PRIVA_IDENTITY_CAP_NANOTON
+        value: "4250000000"
       - key: PRIVA_PRICE_NANOTON
         value: "85"
       - key: PRIVA_TOTAL_SALE_UNITS

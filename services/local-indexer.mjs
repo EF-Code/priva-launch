@@ -61,6 +61,7 @@ function loadConfig() {
     for (const name of ['PRIVA_LAUNCH_ID', 'PRIVA_LAUNCH_NAME', 'PRIVA_LAUNCH_SYMBOL', 'PRIVA_LAUNCH_ENDS', 'PRIVA_PRICE_NANOTON', 'PRIVA_TOTAL_SALE_UNITS', 'PRIVA_REFUND_GAS_RESERVE_NANOTON', 'PRIVA_MINT_MESSAGE_VALUE_NANOTON']) {
       if (!process.env[name]?.trim()) throw new Error(`Render direct indexer requires ${name}.`);
     }
+    if (process.env.PRIVA_IDENTITY_CAP_NANOTON && !validDecimal(process.env.PRIVA_IDENTITY_CAP_NANOTON, { nonZero: true })) throw new Error('PRIVA_IDENTITY_CAP_NANOTON must be a canonical non-zero decimal.');
     if (!validDecimal(process.env.PRIVA_PRICE_NANOTON, { nonZero: true })) throw new Error('PRIVA_PRICE_NANOTON must be a canonical non-zero decimal.');
     if (!validDecimal(process.env.PRIVA_TOTAL_SALE_UNITS)) throw new Error('PRIVA_TOTAL_SALE_UNITS must be a canonical decimal.');
     if (!validDecimal(process.env.PRIVA_REFUND_GAS_RESERVE_NANOTON, { nonZero: true })) throw new Error('PRIVA_REFUND_GAS_RESERVE_NANOTON must be a canonical non-zero decimal.');
@@ -72,6 +73,7 @@ function loadConfig() {
     launchName: process.env.PRIVA_LAUNCH_NAME?.trim() || null,
     launchSymbol: process.env.PRIVA_LAUNCH_SYMBOL?.trim() || null,
     launchEnds: process.env.PRIVA_LAUNCH_ENDS?.trim() || null,
+    identityCapNanoTon: process.env.PRIVA_IDENTITY_CAP_NANOTON || undefined,
     priceNanoTonPerSaleUnit: process.env.PRIVA_PRICE_NANOTON?.trim() || null,
     totalSaleUnits: process.env.PRIVA_TOTAL_SALE_UNITS?.trim() || null,
     refundGasReserveNanoTon: process.env.PRIVA_REFUND_GAS_RESERVE_NANOTON?.trim() || null,
@@ -165,6 +167,7 @@ async function buildDirectLaunch(config) {
     ends: config.launchEnds,
     raisedTon: Number(accounting.acceptedNanoTon) / 1_000_000_000,
     participants,
+    identityCapNanoTon: config.identityCapNanoTon,
     priceNanoTonPerSaleUnit: config.priceNanoTonPerSaleUnit,
     remainingSaleUnits: remaining.toString(),
     refundGasReserveNanoTon: config.refundGasReserveNanoTon,

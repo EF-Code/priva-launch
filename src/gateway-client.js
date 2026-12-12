@@ -40,6 +40,8 @@ export class PrivaGatewayClient {
   async requestPurchaseAuthorization(request, deployment) {
     requireLiveDeployment(deployment);
     const response = await this.fetchImpl(`${this.endpoint}/v1/purchase-authorizations`, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(65000),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request)
@@ -58,6 +60,8 @@ export class PrivaGatewayClient {
     if (this.endpoint !== manifest.gatewayUrl.replace(/\/$/, '')) throw new Error('Gateway endpoint does not match the reviewed testnet manifest.');
     validatePurchaseRequest(request, manifest);
     const response = await this.fetchImpl(`${this.endpoint}/v1/purchase-authorizations`, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(65000),
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request)
     });
     if (!response.ok) throw new Error(`Testnet gateway authorization failed (${response.status}).`);
