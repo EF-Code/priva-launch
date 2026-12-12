@@ -68,6 +68,7 @@ if (!metadata || typeof metadata !== 'object' || typeof metadata.name !== 'strin
   throw new Error('Jetton metadata is missing name, symbol, or decimals.');
 }
 
+let gatewayLaunch;
 for (const [name, base] of [['gatewayUrl', manifest.gatewayUrl], ['indexerUrl', manifest.indexerUrl]]) {
   const response = await get(endpoint(base, '/healthz'), `${name} health`, { Origin: appOrigin });
   const body = await response.json();
@@ -75,6 +76,8 @@ for (const [name, base] of [['gatewayUrl', manifest.gatewayUrl], ['indexerUrl', 
     if (body?.service !== 'priva-gateway' || body.circuitVersion !== manifest.circuit.version ||
         typeof body.configured !== 'boolean') throw new Error('Unexpected gateway health response.');
     if (!body.configured && manifest.access !== 'read-only') throw new Error('Gateway is not ready to authorize purchases.');
+    if (body.launchpadAddress && body.launchpadAddress !== manifest.launchpadAddress) throw new Error('Gateway launchpad mismatch.');
+    gatewayLaunch = body.launchId;
     console.log('  gateway configured=' + body.configured);
   } else if (body?.service !== 'priva-indexer' || !(body.chainConfigured || body.upstreamConfigured)) {
     throw new Error('Indexer has no data provider.');
@@ -83,6 +86,7 @@ for (const [name, base] of [['gatewayUrl', manifest.gatewayUrl], ['indexerUrl', 
 
 const indexer = new PrivaIndexerClient({ endpoint: manifest.indexerUrl });
 const launches = await indexer.listTestnetLaunches(parseTestnetManifest(manifest));
+if (gatewayLaunch && !launches.some(launch => launch.id === gatewayLaunch)) throw new Error('Gateway and indexer launch IDs differ.');
 if (!launches.length) throw new Error('The reviewed launchpad is missing from discovery.');
 if (manifest.access === 'read-only') console.log('  Read-only deployment. No purchase readiness claimed.');
 console.log(`✓ Public testnet endpoints passed (${manifest.sourceRevision})`);

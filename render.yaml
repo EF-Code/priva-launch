@@ -17,19 +17,19 @@ services:
       - key: PRIVA_GATEWAY_HOST
         value: 0.0.0.0
       - key: PRIVA_APP_DOMAIN
-        value: ef-code.github.io
+        value: priva-launch-testnet.vercel.app
       - key: PRIVA_CORS_ORIGIN
-        value: https://ef-code.github.io
+        value: https://priva-launch-testnet.vercel.app
       - key: PRIVA_LAUNCHPAD_ADDRESS
-        value: kQBjcIMOEWAKW11x17u7RpiLuJLJft7x5L4-A6I4pEdGa7zq
+        value: kQCO_QEH00h3LR_alY30xPW5CUidHAnJIlJYsKkS2CAoZbHz
       - key: PRIVA_LAUNCH_ID
-        value: priva-testnet-fixed-v1-20260812
+        value: priva-testnet-fixed-v1-20261212
       - key: PRIVA_ISSUER_KEY_HASH
-        value: "50636837536696456795595688125714772313830612817200961362892710087645058817405"
+        value: "20469580966742521440746140687004325773076662370459344052809405782615118138036"
       - key: PRIVA_APP_DOMAIN_HASH
-        value: "35158561066375179817939987518076432195770699254656776662557974205216647850095"
+        value: "14847273423852202460264050649251486090606486504836921982727526603389872299127"
       - key: PRIVA_LAUNCH_ID_HASH
-        value: "46505882029547571939383076889677913189313818884419477552141134741432015811741"
+        value: "50174737833041438128813694735689183285491325691831721062961830254070817228192"
       - key: ZK_TELE_AUTH_ARTIFACTS_DIR
         value: vendor/zk-tele-auth/artifacts
       - key: PRIVA_MAX_TOKEN_AGE_SEC
@@ -56,13 +56,13 @@ services:
       - key: PRIVA_INDEXER_HOST
         value: 0.0.0.0
       - key: PRIVA_CORS_ORIGIN
-        value: https://ef-code.github.io
+        value: https://priva-launch-testnet.vercel.app
       - key: PRIVA_LAUNCHPAD_ADDRESS
-        value: kQBjcIMOEWAKW11x17u7RpiLuJLJft7x5L4-A6I4pEdGa7zq
+        value: kQCO_QEH00h3LR_alY30xPW5CUidHAnJIlJYsKkS2CAoZbHz
       - key: PRIVA_CHAIN_API
         value: https://testnet.toncenter.com/api/v3
       - key: PRIVA_LAUNCH_ID
-        value: priva-testnet-fixed-v1-20260812
+        value: priva-testnet-fixed-v1-20261212
       - key: PRIVA_LAUNCH_NAME
         value: Priva Testnet Launchpad Token
       - key: PRIVA_LAUNCH_SYMBOL

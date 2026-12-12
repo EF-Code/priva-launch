@@ -35,6 +35,7 @@ export default async function handler(req, res) {
   if (req.method === 'GET' && ['/healthz', '/readyz'].includes(req.url)) {
     return reply(res, handle || req.url === '/healthz' ? 200 : 503, {
       service: 'priva-gateway', network: 'testnet', configured: Boolean(handle), circuitVersion: 1,
+      launchId: gatewayEnv.PRIVA_LAUNCH_ID, launchpadAddress: gatewayEnv.PRIVA_LAUNCHPAD_ADDRESS,
     });
   }
   if (req.method !== 'POST' || req.url !== '/v1/purchase-authorizations') return reply(res, 404, { error: 'not found' });

@@ -10,7 +10,7 @@ const terms = policy.saleTerms;
 const common = {
   PRIVA_CORS_ORIGIN: origin,
   PRIVA_LAUNCHPAD_ADDRESS: observed.launchpad.address,
-  PRIVA_LAUNCH_ID: 'priva-testnet-fixed-v1-20260812',
+  PRIVA_LAUNCH_ID: init.review.launchId,
 };
 export const indexerEnv = {
   ...common,
@@ -27,7 +27,7 @@ export const indexerEnv = {
 export const gatewayEnv = {
   ...common,
   PRIVA_GATEWAY_MODE: 'render',
-  PRIVA_APP_DOMAIN: 'ef-code.github.io',
+  PRIVA_APP_DOMAIN: init.review.appDomain,
   PRIVA_ISSUER_KEY_HASH: policy.issuerKeyHash,
   PRIVA_APP_DOMAIN_HASH: policy.appDomainHash,
   PRIVA_LAUNCH_ID_HASH: policy.launchIdHash,

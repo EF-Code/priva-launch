@@ -22,9 +22,9 @@ class LaunchpadUI {
     this.bindPurchaseDialog();
     if (deploymentConfig.access === 'read-only') {
       document.querySelector('#connectWalletBtn').disabled = true;
-      document.querySelector('#environmentMessage').textContent = 'Read-only access. Wallets and purchases are paused while the issuer is offline.';
+      document.querySelector('#environmentMessage').textContent = 'Read-only access. Wallets and purchases are paused during testnet validation.';
       document.querySelector('#dialogTitle').textContent = 'Testnet purchases are paused';
-      document.querySelector('#dialogText').textContent = 'You can view the launch on TON testnet. The gateway needs the original issuer key before it can authorize purchases.';
+      document.querySelector('#dialogText').textContent = 'You can view the launch on TON testnet. Wallet actions will open after the Telegram and wallet checks are complete.';
     }
     this.render();
     void this.loadLaunches();

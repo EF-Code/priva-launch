@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { origin } from '../services/hosted-testnet.mjs';
 import { readManifest } from './check-testnet-manifest.cjs';
 import init from '../deployment/testnet/reviewed-init.json' with { type: 'json' };
@@ -28,6 +29,9 @@ assert.equal(manifest.gatewayUrl, origin + '/gateway');
 assert.equal(manifest.indexerUrl, origin + '/indexer');
 assert.equal(manifest.tonConnectManifestUrl, origin + '/tonconnect-manifest.json');
 assert.equal(manifest.metadataUrl, origin + '/testnet/v1/metadata.json');
+assert.equal(manifest.metadataUrl, observed.metadata.url);
+assert.equal(manifest.tonConnectManifestUrl, observed.tonConnect.manifestUrl);
+assert.equal(init.review.appDomain, new URL(origin).hostname);
 execFileSync('npm', ['run', 'build'], {
   env: { ...process.env, PRIVA_TESTNET_MANIFEST_PATH: candidate, PRIVA_PAGES_BUILD: '0' }, stdio: 'inherit',
 });
@@ -41,3 +45,10 @@ copyFileSync('docs/testnet/v1/token.svg', 'dist/testnet/v1/token.svg');
 copyFileSync(candidate, 'dist/testnet/v1/reviewed-manifest.json');
 writeJson('tonconnect-manifest.json', { url: origin, name: 'Priva Testnet', iconUrl: origin + '/icon.png' });
 writeJson('testnet/v1/metadata.json', { ...metadata, image: origin + '/testnet/v1/token.svg' });
+
+for (const [file, digest] of [
+  ['tonconnect-manifest.json', observed.tonConnect.manifestSha256],
+  ['testnet/v1/metadata.json', observed.metadata.sha256],
+]) {
+  assert.equal(createHash('sha256').update(readFileSync('dist/' + file)).digest('hex'), digest, file);
+}
