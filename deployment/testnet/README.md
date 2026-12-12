@@ -65,10 +65,16 @@ Re-check the live public chain state at any time with:
 npm run check:testnet-deployments
 ```
 
-The command validates active accounts, code/data hashes, deployment
-and the minter's final `admin`, `next_admin`, and lock fields. Add
-`--with-transactions` when the public API rate limit permits bounded history
-lookups; that mode also checks the recorded account transaction hashes. Set
+The command validates active accounts, code/data hashes, and the minter's
+final `admin`, `next_admin`, and lock fields. Run
+`npm run check:testnet-deployments -- --with-transactions` to fetch each
+deployment by its recorded logical time and hash from archival history. The
+checker hashes the returned transaction cell and checks the account and its
+transition to active status, and verifies the StateInit code and data hashes.
+Inspect `deploymentExecution` separately. The recorded minter became active
+with an empty deployment body and an aborted VM execution (exit 9, cell
+underflow). Its current admin and lock state are checked independently.
+An inclusion check alone cannot establish that a sale has succeeded. Set
 `PRIVA_TESTNET_CHAIN_API` only to a trusted TON Center-compatible read-only API
 root if the default public endpoint is unavailable.
 

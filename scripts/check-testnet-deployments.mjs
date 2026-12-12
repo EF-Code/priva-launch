@@ -14,7 +14,7 @@ import dns from 'node:dns';
 import https from 'node:https';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { Address, Cell } from '@ton/core';
+import { Address, Cell, loadTransaction } from '@ton/core';
 
 // Some development hosts have unreachable IPv6 routes while the public TON
 // endpoint remains reachable over IPv4. Prefer IPv4 without disabling it.
@@ -63,11 +63,11 @@ function hexFromBase64(value) {
   return Buffer.from(value, 'base64').toString('hex');
 }
 
-async function getJson(pathname, attempt = 0) {
+async function getEnvelope(pathname, attempt = 0) {
   await throttle();
   const target = new URL(`${apiRoot}${pathname}`);
   if (target.protocol !== 'https:') throw new Error('PRIVA_TESTNET_CHAIN_API must use HTTPS.');
-  const body = await new Promise((resolve, reject) => {
+  return new Promise((resolve, reject) => {
     const request = https.get(target, { family: 4, headers: { Accept: 'application/json', 'User-Agent': 'priva-testnet-deployment-check/1.0' } }, (response) => {
       let text = '';
       response.setEncoding('utf8');
@@ -87,10 +87,15 @@ async function getJson(pathname, attempt = 0) {
   }).catch(async (error) => {
     if (error?.code === 'RATE_LIMIT' && attempt < 2) {
       await new Promise((resolve) => setTimeout(resolve, Math.min(error.retryAfterMs || 3000, 10000)));
-      return getJson(pathname, attempt + 1);
+      return getEnvelope(pathname, attempt + 1);
     }
     throw new Error(`Chain API request failed for ${pathname}: ${error instanceof Error ? error.message : String(error)}`);
   });
+}
+
+// Retries return the same envelope as the first attempt. Unwrap exactly once.
+async function getJson(pathname) {
+  const body = await getEnvelope(pathname);
   if (!body?.ok) throw new Error(body?.error || 'TON Center returned ok=false');
   return body.result;
 }
@@ -114,29 +119,44 @@ async function accountState(deployment, name) {
   return { result, codeCellHash, dataCellHash };
 }
 
-async function hasTransaction(address, expectedHex) {
-  let lt;
-  let hash;
-  for (let page = 0; page < 50; page += 1) {
-    // Public TON Center endpoints commonly rate-limit larger history pages;
-    // one transaction per request is slower but deterministic and bounded.
-    const query = new URLSearchParams({ address, limit: '1' });
-    if (lt && hash) {
-      // TON Center requires the cursor pair, not `lt` alone.
-      query.set('lt', lt);
-      query.set('hash', hash);
-    }
-    const transactions = await getJson(`/getTransactions?${query}`);
-    for (const transaction of transactions || []) {
-      const actual = hexFromBase64(transaction.transaction_id?.hash || '');
-      if (actual === expectedHex) return transaction;
-    }
-    const last = transactions?.at(-1);
-    if (!last?.transaction_id?.lt || transactions.length === 0) break;
-    lt = last.transaction_id.lt;
-    hash = last.transaction_id.hash;
+async function deploymentTransaction(address, record) {
+  // TON Center's cursor is inclusive. Start at the pinned transaction instead
+  // of repeatedly asking for the newest transaction on a busy account.
+  const { accountTransactionLt: lt, accountTransactionHash: expected } = record;
+  if (!/^[1-9][0-9]*$/.test(lt) || !/^[a-f0-9]{64}$/.test(expected)) {
+    throw new Error('Deployment requires an account transaction LT and SHA-256 hash.');
   }
-  throw new Error(`Recorded transaction ${expectedHex} was not found for ${address}.`);
+  const query = new URLSearchParams({
+    address, limit: '1', lt, hash: Buffer.from(expected, 'hex').toString('base64'), archival: 'true',
+  });
+  const transactions = await getJson(`/getTransactions?${query}`);
+  const entry = transactions?.[0];
+  if (entry?.transaction_id?.lt !== lt || hexFromBase64(entry.transaction_id.hash) !== expected) {
+    throw new Error(`Recorded deployment transaction was not returned for ${address}.`);
+  }
+  const roots = Cell.fromBoc(Buffer.from(entry.data, 'base64'));
+  if (roots.length !== 1 || roots[0].hash().toString('hex') !== expected) {
+    throw new Error('Deployment transaction cell hash mismatch.');
+  }
+  const tx = loadTransaction(roots[0].beginParse());
+  const account = BigInt('0x' + Address.parse(address).hash.toString('hex'));
+  if (tx.lt !== BigInt(lt) || tx.address !== account || tx.oldStatus === 'active' || tx.endStatus !== 'active' || tx.description.type !== 'generic') {
+    throw new Error(`Transaction did not activate the recorded account ${address}.`);
+  }
+  const init = tx.inMessage?.init;
+  if (init?.code?.hash().toString('hex') !== record.codeCellHash ||
+      init?.data?.hash().toString('hex') !== record.initialDataCellHash) {
+    throw new Error('Deployment StateInit does not match the pinned code and data.');
+  }
+  // An empty deployment message can abort after StateInit installs the code.
+  // Report VM execution separately from transaction inclusion and activation.
+  return {
+    before: tx.oldStatus,
+    after: tx.endStatus,
+    aborted: tx.description.aborted,
+    exitCode: tx.description.computePhase.exitCode ?? null,
+    bodyBits: tx.inMessage.body.bits.length,
+  };
 }
 
 function decodeMinterData(data) {
@@ -173,18 +193,19 @@ const minterState = await accountState(minter, 'settlementMinter');
 const launchpadState = await accountState(launchpad, 'launchpad');
 // Acton reports the external submission hash; TON Center's account history
 // exposes the resulting account transaction hash. Verify the latter here.
-const minterTx = verifyTransactions ? await hasTransaction(minterFriendly, minter.accountTransactionHash) : null;
-const launchpadTx = verifyTransactions ? await hasTransaction(launchpadFriendly, launchpad.accountTransactionHash) : null;
+const minterTx = verifyTransactions ? await deploymentTransaction(minterFriendly, minter) : null;
+const launchpadTx = verifyTransactions ? await deploymentTransaction(launchpadFriendly, launchpad) : null;
 const minterData = decodeMinterData(Cell.fromBoc(Buffer.from(minterState.result.data, 'base64'))[0]);
 const expectedFinalAdmin = record.adminHandoff?.finalAdminAddress;
 if (!expectedFinalAdmin) throw new Error('Deployment record is missing adminHandoff.finalAdminAddress.');
+if (expectedFinalAdmin !== launchpadFriendly) throw new Error('The recorded final admin is not the launchpad.');
 if (minterData.admin !== expectedFinalAdmin) throw new Error(`Minter admin mismatch: expected ${expectedFinalAdmin}, got ${minterData.admin}.`);
 if (minterData.nextAdmin !== null || minterData.adminLocked !== true) throw new Error('Minter admin handoff is not final (next_admin must be null and admin_locked must be true).');
 
 console.log(JSON.stringify({
   network: 'testnet',
   apiRoot,
-  transactionVerification: verifyTransactions ? 'included-account-transaction-checked' : 'not-requested (use --with-transactions for bounded history checks)',
+  transactionVerification: verifyTransactions ? 'included-account-transaction-checked' : 'not-requested (use --with-transactions for archival deployment checks)',
   settlementMinter: {
     address: minter.address,
     state: minterState.result.state,
@@ -193,6 +214,7 @@ console.log(JSON.stringify({
     broadcastTransactionHash: minter.broadcastTransactionHash,
     accountTransactionHash: minter.accountTransactionHash,
     deploymentTransactionFound: verifyTransactions ? Boolean(minterTx) : null,
+    deploymentExecution: minterTx,
     admin: minterData.admin,
     nextAdmin: minterData.nextAdmin,
     adminLocked: minterData.adminLocked,
@@ -205,5 +227,6 @@ console.log(JSON.stringify({
     broadcastTransactionHash: launchpad.broadcastTransactionHash,
     accountTransactionHash: launchpad.accountTransactionHash,
     deploymentTransactionFound: verifyTransactions ? Boolean(launchpadTx) : null,
+    deploymentExecution: launchpadTx,
   },
 }, null, 2));
