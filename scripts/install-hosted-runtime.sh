@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Vercel file deployments can omit Git submodules.
-revision=a3e6d34d8c1020e89b1c845c2765be3b4549afb9
+revision=20e131120cfa786c19014d1ff96b60016783e995
 runtime=vendor/zk-tele-runtime
 if [[ ! -e "$runtime/package.json" ]]; then
   git init -q "$runtime"

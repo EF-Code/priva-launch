@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "network": "testnet",
   "status": "observed-testnet",
-  "sourceRevision": "84eb2f4930a277a8e77aed8fc683b4d64e13771d",
+  "sourceRevision": "d07a6d60fb73c2b8978f72570c27a0e57757e7fe",
   "observedAt": "2026-12-12T22:32:24Z",
   "metadata": {
     "url": "https://priva-launch-testnet.vercel.app/testnet/v1/metadata.json",

@@ -1,7 +1,7 @@
 {
   "network": "testnet",
   "status": "reviewed",
-  "sourceRevision": "84eb2f4930a277a8e77aed8fc683b4d64e13771d",
+  "sourceRevision": "d07a6d60fb73c2b8978f72570c27a0e57757e7fe",
   "launchpadCodeSha256": "0b00311a28f6955de08cd67a75edeaf04f44db5f27a29a810ce63da69343d587",
   "verifier": {
     "mode": "inlined",
@@ -18,7 +18,7 @@
   },
   "review": {
     "mode": "testnet-deployment-only",
-    "sourceRevision": "84eb2f4930a277a8e77aed8fc683b4d64e13771d",
+    "sourceRevision": "d07a6d60fb73c2b8978f72570c27a0e57757e7fe",
     "scope": "read-only",
     "launchId": "priva-testnet-fixed-v1-20261212",
     "appDomain": "priva-launch-testnet.vercel.app"
